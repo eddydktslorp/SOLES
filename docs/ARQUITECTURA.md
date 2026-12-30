@@ -7,7 +7,7 @@
 | Funcionar completo sin internet | La UI lee y escribe primero SQLite local; la red es opcional |
 | Ser multidispositivo sin nube obligatoria | Hub local en la laptop; clientes Android con réplica local y outbox |
 | No perder dinero por redondeos | Importes en enteros de la unidad mínima; nunca `float`/`double` |
-| Poder auditar y continuar el proyecto | Open source AGPL-3.0-or-later, formatos abiertos, documentación de protocolo |
+| Poder auditar y continuar el proyecto | Código disponible bajo PolyForm Noncommercial 1.0.0, formatos abiertos, documentación de protocolo |
 | Ser rápido en hardware modesto | Rust nativo + eframe; Kotlin + Compose; SQLite con índices y consultas agregadas |
 | No depender de un proveedor | Sin SDK de anuncios, analítica, login, banca ni IA en 1.0.0 |
 | Poder evolucionar el esquema | Migraciones versionadas en Rust y `SQLiteOpenHelper` en Android |

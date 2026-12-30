@@ -2,7 +2,7 @@
 
 ## Punto de partida
 
-El estudio inicial del 30 de diciembre de 2026 reunió **200 reseñas públicas de Google Play** —25 de 5★ y 25 de 4★ por cada una de las cuatro apps del JSON de origen—, revisó **13 repositorios de referencia** y documentó la oportunidad de una app de finanzas open source, local-first y multidispositivo. El detalle completo, con citas y método, está en `research/estudio_inicial_2026-12-30/`.
+El estudio inicial del 30 de diciembre de 2026 reunió **200 reseñas públicas de Google Play** —25 de 5★ y 25 de 4★ por cada una de las cuatro apps del JSON de origen—, revisó **13 repositorios de referencia** y documentó la oportunidad de una app de finanzas con código disponible, local-first y multidispositivo. El detalle completo, con citas y método, está en `research/estudio_inicial_2026-12-30/`.
 
 Ese estudio utilizó un nombre de trabajo que quedó archivado. **SOLES** es el nombre del producto y del repositorio desde este corte.
 
@@ -22,7 +22,7 @@ SOLES prioriza lo que el usuario necesita para confiar su día a día antes de i
 - **Dos lenguajes, un contrato:** Rust para el escritorio/hub y Kotlin para Android. Cada plataforma usa su runtime nativo y su UI; comparten modelo de datos, operaciones y protocolo de sincronización.
 - **Primero local, después sync:** el libro funciona completo sin red. El hub ordena cambios y puede apagarse sin afectar el registro diario.
 - **El nombre:** *SOLES* evoca el sol y los soles peruanos. El sol simboliza claridad y ciclos diarios; el plural conecta con el dinero cotidiano. **Tagline:** «Tu dinero, sin vueltas».
-- **La licencia:** AGPL-3.0-or-later. El código se puede auditar, usar y mejorar; quien lo modifique y lo ofrezca como servicio debe compartir el código. La marca se separa de la licencia.
+- **La licencia:** PolyForm Noncommercial 1.0.0. El código se puede auditar, usar y mejorar para fines no comerciales, con atribución en NOTICE. La marca se separa de la licencia.
 
 ## De la idea al primer corte ejecutable
 

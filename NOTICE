@@ -1,0 +1,15 @@
+SOLES — Tu dinero, sin vueltas.
+Copyright (c) 2026 eddydktslorp.
+Proyecto y mantenimiento: eddydktslorp <https://github.com/eddydktslorp>.
+Código fuente: <https://github.com/eddydktslorp/SOLES>.
+
+El software, su código fuente, su documentación y sus binarios se distribuyen
+bajo la PolyForm Noncommercial License 1.0.0, incluida en LICENSE. Se permite
+el uso personal y no comercial; no se permite el uso comercial. La licencia
+requiere conservar los avisos de autoría.
+
+Required Notice: Copyright (c) 2026 eddydktslorp <https://github.com/eddydktslorp>
+
+Las dependencias de terceros conservan sus propias licencias. En particular,
+las fuentes Sora y Manrope están bajo SIL Open Font License 1.1 y sus avisos
+están en android/app/src/main/assets/licenses/ y en las fuentes de escritorio.

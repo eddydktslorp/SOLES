@@ -1,102 +1,105 @@
 # SOLES
 
-**Tu dinero, sin vueltas.**
+Anota gastos, ingresos y presupuestos en varias monedas sin conexión. Tiene app Android, escritorio Windows y un hub local que sincroniza ambos por la red de casa.
 
-Aplicación de finanzas personales **open source, local-first y multidispositivo**. El escritorio y el hub están escritos en **Rust**; Android en **Kotlin + Jetpack Compose**. Todo lo que existe y todo lo que se lance es gratis: sin anuncios, sin suscripción, sin exportación de pago y sin funciones bloqueadas.
+## Inicio rápido
 
-> **Estado:** versión estable `1.0.0`. El libro, los presupuestos, la exportación y la sincronización por hub funcionan sin conexión y están cubiertos por pruebas. Sigue siendo una app de finanzas personales, no un banco: revisa los límites de seguridad al final.
->
-> **Identidad:** el Inti inca con gafas de sol es el logo y el acento de color. La interfaz actual es **Noche serrana**: fondo azul tinta, superficies agrupadas, texto marfil y un único acento lima. La ilustración y el wordmark son propios; paleta, tipografías y reglas de uso están en [brand/identidad.md](brand/identidad.md).
+En Windows x64 puedes abrir el ejecutable incluido:
 
-![Pantallas de SOLES](docs/capturas/android/contacto.png)
+```powershell
+git clone https://github.com/eddydktslorp/SOLES.git
+cd SOLES
+.\artifacts\SOLES-1.0.0-windows-x64.exe
+```
 
-## Lo que ya funciona
+En Android descarga [SOLES-1.0.0-android-debug.apk](https://github.com/eddydktslorp/SOLES/releases/download/v1.0.0/SOLES-1.0.0-android-debug.apk), actívalo con `minSdk 26` (Android 8.0 o superior) y ábrelo. En la pantalla vacía elige **Crear cuenta** o **Probar con datos de ejemplo**. El APK está firmado con clave de desarrollo, no con una clave de tienda.
 
-| Área | Escritorio (Rust/egui) | Android (Kotlin/Compose) |
-|---|---|---|
-| Cuentas: efectivo, banco, tarjeta y ahorros | Alta y eliminación con confirmación | Alta y eliminación con confirmación |
-| Registro de gastos, ingresos y transferencias | Formulario con cuenta y categoría preseleccionadas | Formulario completo, teclado decimal y offline |
-| Categorías | 9 base + categorías propias con alta en línea; se sincronizan | Igual |
-| Multi-moneda | PEN, USD, EUR, otras frecuentes o código ISO propio; saldos separados sin conversión | Igual |
-| Saldos y flujo mensual | Derivados de los movimientos | Derivados de los movimientos |
-| Presupuesto mensual por categoría y moneda | Alta y progreso | Alta y progreso |
-| Búsqueda y filtros | En Movimientos | En Movimientos |
-| Exportación CSV completa | Sí | Sí, con selector para compartir |
-| Respaldo JSON completo | Sí | Planificado para v0.2 |
-| Outbox y versionado de cambios | Sí | Sí |
-| Hub local / sincronización | Iniciar y detener hub desde Ajustes | Dirección + token + “Guardar y sincronizar” |
-| Datos de ejemplo | Opcional, desde la UI o `SOLES_DEMO=1` | Opcional, desde la pantalla vacía o Ajustes |
+Para sincronizar, este comando inicia el hub y lo deja escuchando en el puerto 8787:
 
-La tabla completa —incluido lo que **todavía no** está— está en [docs/FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md).
+```powershell
+.\artifacts\soles-hub-1.0.0-windows-x64.exe --db "$env:USERPROFILE\Documents\SOLES\datos\soles.sqlite" --host 0.0.0.0 --port 8787 --token "un-token-largo"
+```
 
-**Eliminar una cuenta** se hace desde Inicio, con confirmación y aviso del número de movimientos que se retirarán. La cuenta no se destruye en la base: recibe una lápida versionada junto con sus movimientos activos (también las transferencias, que desaparecen de las dos cuentas implicadas). Si no hay red, la operación queda en el outbox; al sincronizar, el hub aplica la misma cascada y los demás dispositivos convergen sin duplicados.
+En el emulador Android usa `http://10.0.2.2:8787`; en un teléfono físico, la IP Wi-Fi del PC. Pega el mismo token en **Ajustes → Hub local**. El escritorio puede encender y apagar el hub desde esa misma pantalla.
 
-**Versión 1.0.0:** podrás elegir moneda al crear cuentas, movimientos y presupuestos (incluido un código ISO propio), y crear una categoría desde el propio formulario del movimiento. Las categorías personalizadas tienen un ID estable y viajan por el mismo protocolo de operaciones; aparecen en los demás dispositivos tras sincronizar. La lista de cambios está en [CHANGELOG.md](CHANGELOG.md) y el cotejo de calidad en [docs/COTEJO.md](docs/COTEJO.md).
+![Pantalla de Inicio de SOLES en Android](docs/capturas/android/contacto.png)
 
-## Capturas
+## Qué hace
 
-| Android | Escritorio |
-|---|---|
-| ![Inicio Android](docs/capturas/android/01-inicio.png) | ![Inicio escritorio](docs/capturas/desktop/01-inicio.png) |
-| ![Ajustes Android](docs/capturas/android/04-ajustes.png) | ![Ajustes escritorio](docs/capturas/desktop/04-ajustes.png) |
+- Cuentas de efectivo, banco, tarjeta y ahorros, con alta y borrado desde Inicio. Borrar una cuenta retira también sus movimientos activos; la eliminación viaja a los demás dispositivos.
+- Gastos, ingresos y transferencias entre cuentas de la misma moneda. Los saldos se calculan desde los movimientos; no hay saldo editado aparte.
+- Presupuesto mensual por categoría y moneda. Hay nueve categorías base y puedes crear propias desde el formulario de movimiento. Las propias se sincronizan con un ID estable.
+- Monedas: PEN, USD, EUR, COP, MXN, BRL, GBP o un código ISO de tres letras. Los totales se muestran por moneda, sin suma forzada.
+- Exportación CSV en ambas apps y respaldo JSON en escritorio. La interfaz usa el tema oscuro **Studio**; la ilustración del Inti fue dibujada para SOLES.
 
-Las capturas de Android se generan desde la interfaz Compose real con Robolectric; las de escritorio, desde el binario eframe real mediante su modo de captura. También hay capturas tomadas con `adb` en Android 14 real en [capturas/android-emulador](docs/capturas/android-emulador). Hay más evidencia en [docs/PRUEBAS.md](docs/PRUEBAS.md): primeras pantallas, formulario, [aviso de ruta de datos](docs/capturas/desktop/07-aviso-ruta.png) y la [primera ejecución del ejecutable release](docs/capturas/desktop/06-primera-vez.png).
+La lista completa, con lo que falta, está en [docs/FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md).
 
-## Arquitectura en una frase
+## Cuándo no usarlo
 
-**Rust** implementa el libro contable, SQLite, la exportación y el hub; **Kotlin** implementa la app Android y su propia base SQLite; ambos hablan el mismo protocolo de operaciones versionadas. La sincronización no depende de la nube ni de los bancos: el hub es un proceso local en tu laptop.
+- No se conecta a bancos ni tarjetas, y no sirve para contabilidad formal ni para presentar impuestos.
+- No convierte divisas: dos cuentas de monedas distintas no pueden ser origen y destino de una transferencia. Tampoco hay cotización automática.
+- No hay cifrado de la base local ni TLS en el hub. La sincronización usa HTTP y un token; sirve para una red local de confianza. No publiques el puerto 8787 en Internet.
+- Todavía no hay app iOS ni web, ni varios usuarios con permisos. Las transferencias entre dispositivos pueden dejar conflictos: se avisan, pero la pantalla para resolverlos no existe aún.
+- El respaldo JSON está solo en escritorio. En Android se exporta CSV; no hay restauración automática.
+
+## Estado de la versión 1.0.0
+
+La ronda 1.0.0 añadió el icono del Inti en el APK y en el EXE, la comprobación de **GitHub Releases** desde Ajustes y las vías de apoyo Ko-fi y QR. El actualizador de Android abre el APK oficial en el navegador; el de escritorio descarga el EXE, lo sustituye y se reinicia. La licencia es **PolyForm Noncommercial 1.0.0**.
+
+En esta ronda no se repitió el flujo real en un emulador. La validación fue Rust (13 pruebas de núcleo y 1 del hub), JVM/Robolectric (16 activas), builds reales y comprobación de los metadatos e iconos del APK/EXE. El detalle y los hashes están en [docs/PRUEBAS.md](docs/PRUEBAS.md); el cotejo de los 13 criterios, en [docs/COTEJO.md](docs/COTEJO.md). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+
+## Cómo está hecho
+
+Rust implementa el libro, SQLite, los presupuestos, la exportación y el hub. Android tiene su propia base SQLite y reproduce las mismas reglas. Los dos hablan un protocolo de operaciones versionadas; no hay servidor en la nube ni dependencia de los bancos.
 
 ```text
 SOLES/
 ├── Cargo.toml                         workspace Rust
 ├── crates/
 │   ├── soles-core/                    libro, SQLite, presupuestos, CSV/JSON, sync
-│   ├── soles-hub/                     servidor HTTP local + CLI + pruebas de API
+│   ├── soles-hub/                     servidor HTTP local, CLI y pruebas de API
 │   └── soles-desktop/                 app nativa eframe (Rust)
 ├── android/                           app Kotlin + Jetpack Compose + SQLite
 ├── docs/                              arquitectura, funciones, sync, pruebas, capturas
 ├── scripts/                           arranque, compilación y prueba E2E
-├── research/estudio_inicial_2026-12-30/  estudio que originó el proyecto
-├── brand/                             sol, icono y wordmark de SOLES
+├── brand/                             Inti, icono, wordmark y QR de apoyo
 └── artifacts/                         APK, escritorio y hub compilados
 ```
 
-Lee [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) para las decisiones y [docs/PROTOCOLO_SYNC.md](docs/PROTOCOLO_SYNC.md) para el contrato exacto.
-
 ## Compilar y probar
 
-Requisitos: Rust estable (se usó 1.101), JDK 21, Android SDK 36 y Gradle wrapper incluido. En esta máquina Windows se usó el toolchain **GNU de Rust** porque `cl.exe` de MSVC falló compilando el SQLite embebido:
+Requisitos: Rust estable, JDK 21, Android SDK 36 y Gradle wrapper incluido. En este Windows se usó el toolchain GNU de Rust (1.101) porque `cl.exe` de MSVC falló al compilar el SQLite embebido.
 
 ```powershell
-$env:PATH = "C:\Users\User\.cargo\bin;$env:PATH"
+$env:PATH = "$HOME\.cargo\bin;$env:PATH"
 $env:TEMP = "$PWD\target"; $env:TMP = "$PWD\target"; $env:TMPDIR = "$PWD\target"
 
-# Núcleo, hub y escritorio
 cargo +stable-x86_64-pc-windows-gnu test --workspace
+cargo +stable-x86_64-pc-windows-gnu build --release --workspace
 cargo +stable-x86_64-pc-windows-gnu run -p soles-desktop
 ```
 
-Hay un `.cargo/config.toml` que mantiene los temporales del compilador C dentro de `target/`; si el entorno ignora esa configuración, exporta `TEMP/TMP/TMPDIR` como arriba.
+El `.cargo/config.toml` mantiene los temporales del compilador C dentro de `target/`; si el entorno lo ignora, exporta `TEMP/TMP/TMPDIR` como arriba.
 
 ### Android
 
 ```powershell
-$env:JAVA_HOME = "C:\Users\User\.gradle\jdks\eclipse_adoptium-21-amd64-windows.2"
+$env:JAVA_HOME = "$HOME\.gradle\jdks\eclipse_adoptium-21-amd64-windows.2"
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 cd android
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-APK resultante: `android/app/build/outputs/apk/debug/app-debug.apk`.
+El APK resultante queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-### Hub local
+### Hub y sincronización
 
 ```powershell
 cargo +stable-x86_64-pc-windows-gnu run -p soles-hub -- `
   --db "$env:USERPROFILE\Documents\SOLES\datos\soles.sqlite" --host 0.0.0.0 --port 8787 --token "mi-token-largo"
 ```
 
-En el emulador Android usa `http://10.0.2.2:8787`; en un teléfono físico, la IP Wi-Fi del PC. También puedes encender y apagar el hub desde **Ajustes → Hub local** en escritorio. El escritorio guarda por defecto en `Documents\SOLES\datos\soles.sqlite` (la ruta exacta se ve en **Ajustes → Carpeta de datos**); si falla, prueba otras carpetas y avisa en la interfaz.
+Esa base se crea al abrir el escritorio por primera vez; la ruta exacta aparece en **Ajustes → Carpeta de datos**. Si no se puede escribir en la carpeta elegida, la app prueba otras y lo muestra en pantalla.
 
 ### Prueba de interoperabilidad Android ↔ hub Rust
 
@@ -106,37 +109,28 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-e2e.ps1
 
 El script crea una base con datos de ejemplo, levanta el hub Rust, ejecuta `SyncClientE2ETest` contra el hub real y comprueba que una cuenta creada desde Android llega a la base canónica. El resultado del último corte está en [docs/PRUEBAS.md](docs/PRUEBAS.md).
 
-Si PowerShell bloquea la ejecución de scripts locales, usa `powershell.exe -NoProfile -ExecutionPolicy Bypass -File …` (el comando anterior ya lo hace) o ejecuta los pasos manualmente.
+## Capturas y artefactos
 
-**Verificado además en emuladores reales:** `Medium_Phone_2` (Android 14) con WHPX, APK instalado, pull de 14 cambios del hub, alta offline de S/ 24,90, push de ese gasto y lectura del resultado desde escritorio: 3 cuentas, 9 movimientos y saldo S/ 3.818,10. También se instaló y abrió el APK en `Medium_Phone` (Android 10) y `Medium_Phone_3` (Android 17.2). Los detalles y capturas están en [docs/PRUEBAS.md](docs/PRUEBAS.md) y en `docs/capturas/android-emulador/`.
+| Android | Escritorio |
+|---|---|
+| ![Inicio Android](docs/capturas/android/01-inicio.png) | ![Inicio escritorio](docs/capturas/desktop/01-inicio.png) |
+| ![Ajustes Android](docs/capturas/android/04-ajustes.png) | ![Ajustes escritorio](docs/capturas/desktop/04-ajustes.png) |
 
-Las rondas de borrado de cuentas y de 1.0.0 se validaron con Rust, JVM/Robolectric y la E2E JVM contra el hub real; no se repitió la instalación en un AVD. El alcance exacto está en [docs/PRUEBAS.md](docs/PRUEBAS.md).
+Las capturas de Android se generan desde la interfaz Compose real con Robolectric; las de escritorio, desde el binario eframe real con su modo de captura. Las capturas reales de emulador y sus datos son de la ronda 0.1.0; no se tomaron nuevas en 1.0.0.
 
-## Artefactos listos para probar
+En [GitHub Releases](https://github.com/eddydktslorp/SOLES/releases) están los binarios y sus hashes. Los archivos locales son [APK 1.0.0](artifacts/SOLES-1.0.0-android-debug.apk), [escritorio Windows x64 1.0.0](artifacts/SOLES-1.0.0-windows-x64.exe) y [hub local 1.0.0](artifacts/soles-hub-1.0.0-windows-x64.exe).
 
-- [APK debug para Android 1.0.0](artifacts/SOLES-1.0.0-android-debug.apk) — `minSdk 26`; compilado y probado con JVM/Robolectric. La prueba en emuladores reales (Android 10, 14 y 17.2) corresponde a la ronda 0.1.0.
-- [Escritorio Windows x64 1.0.0](artifacts/SOLES-1.0.0-windows-x64.exe) — ejecutable release con SQLite, fuentes e ilustraciones embebidas, icono propio y sin ventana de consola.
-- [Hub local Windows x64 1.0.0](artifacts/soles-hub-1.0.0-windows-x64.exe) — servidor para sincronizar.
+## Seguridad y licencia
 
-En [GitHub Releases](https://github.com/eddydktslorp/SOLES/releases) están estos mismos archivos con sus hashes. El APK es una build debug firmada con clave de desarrollo. El hub debe usarse solo en una red local de confianza mientras no exista TLS.
-
-## Todo gratis, de verdad
-
-No hay `premium`, `pro`, compras integradas ni anuncios. **Cada función que exista será gratis para todos**; el proyecto se sostiene con donaciones o servicios opcionales que no bloquean el núcleo. La regla de financiación está en [docs/FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md).
-
-## Seguridad y límites de esta versión 1.0.0
-
-- La app local funciona sin red y sin cuentas. En Android solo se pide `INTERNET` para el hub; la exportación CSV usa el selector del sistema.
-- La sincronización es HTTP + token en la red local. El build debug permite tráfico HTTP para el emulador; el build release no. **Todavía no hay TLS con huella fijada, QR ni cifrado de base local**: están especificados para próximas versiones en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md). No expongas el hub a Internet.
-- Las transferencias solo se permiten entre cuentas de **la misma moneda**; no se hacen conversiones implícitas ni se ha añadido una UI de tipo de cambio.
-- Los conflictos de sincronización se detectan y no se pisan, pero la pantalla para resolverlos está pendiente. La app informa cuántos conflictos hay.
-- El APK está firmado con clave debug. Para distribución se necesita un build release firmado.
-- La licencia es **AGPL-3.0-or-later** ([LICENSE](LICENSE)). La marca y el nombre no se ceden automáticamente con el código.
+- La app funciona sin red y sin cuentas. En Android el permiso `INTERNET` se usa para el hub; el CSV usa el selector del sistema.
+- El hub escucha con HTTP y token. No lo expongas a Internet hasta que exista TLS en una versión futura. El build debug de Android permite HTTP para el emulador; el release no.
+- El código está bajo **PolyForm Noncommercial 1.0.0** ([LICENSE](LICENSE)), con autoría en [NOTICE](NOTICE). Permite usar y modificar el proyecto con fines no comerciales; no es una licencia aprobada por OSI. Las fuentes incluidas conservan sus licencias OFL.
+- Las contribuciones se reciben con DCO (`Signed-off-by`). El nombre e identidad de SOLES no se ceden automáticamente con el código.
 
 ## Documentación
 
 - [Funcionalidades y flujos](docs/FUNCIONALIDADES.md)
-- [Arquitectura, datos, seguridad y eficiencia](docs/ARQUITECTURA.md)
+- [Arquitectura, datos y seguridad](docs/ARQUITECTURA.md)
 - [Protocolo de sincronización](docs/PROTOCOLO_SYNC.md)
 - [Pruebas y resultados](docs/PRUEBAS.md)
 - [Decisiones de ingeniería](docs/DECISIONES.md)
@@ -144,6 +138,4 @@ No hay `premium`, `pro`, compras integradas ni anuncios. **Cada función que exi
 - [Resumen del estudio de oportunidad](docs/INVESTIGACION_A_SOLES.md)
 - [Identidad de marca](brand/identidad.md)
 
-## Licencia
-
-Código: **GNU Affero General Public License v3.0 or later**. Puedes usar, estudiar, modificar y redistribuir el proyecto; si publicas una versión modificada —también como servicio de red— debes ofrecer el código correspondiente. Las contribuciones se reciben con DCO (`Signed-off-by`). Consulta [LICENSE](LICENSE).
+Apoyo voluntario: [Ko-fi](https://ko-fi.com/eddydktslorp) o el QR y número que aparecen en **Ajustes**. El apoyo no desbloquea funciones ni cambia la licencia.

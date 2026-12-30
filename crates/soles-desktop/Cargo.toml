@@ -3,6 +3,8 @@ name = "soles-desktop"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
 description = "Aplicación de escritorio nativa de SOLES para Windows, macOS y Linux."
 
 [dependencies]
@@ -12,8 +14,13 @@ serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
 image = { version = "0.25", default-features = false, features = ["png"] }
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
+self-replace = "1.5"
 eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "accesskit", "clipboard", "links", "system_fonts", "__screenshot"] }
 
 [[bin]]
 name = "soles"
 path = "src/main.rs"
+
+[build-dependencies]
+winresource = "0.1"

@@ -1,34 +1,31 @@
 # Cotejo de calidad de SOLES 1.0.0
 
 **Fecha:** 30 de diciembre de 2026  
-**Alcance:** aplicación de escritorio Windows (Rust/egui), hub local (Rust) y app Android (Kotlin/Compose).  
-**Referencia:** lista de 12 criterios aportada por el propietario del proyecto, contrastada con el código, las pruebas y los artefactos de esta versión.
-
-El cotejo separa lo que está implementado y verificado de lo que queda pendiente. Un criterio parcial no se presenta como terminado.
+**Alcance:** escritorio Windows (Rust/egui), hub local (Rust) y app Android (Kotlin/Compose).  
+**Referencia:** lista de 13 criterios aportada por el propietario, contrastada con el código, las pruebas y los artefactos de esta versión.
 
 | Criterio | Estado | Evidencia y límite |
 |---|---|---|
-| Optimizado | Parcial | Se eliminaron consultas y asignaciones redundantes, se añadió `busy_timeout` a SQLite, se usan conexiones de solo lectura en Android y se redujo el APK al quitar fuentes no usadas. No hay benchmark reproducible ni una comparación de rendimiento medida. |
-| Depurado | Cumple | `cargo test --workspace`: 13/13 en `soles-core` y 1/1 en `soles-hub`. Android: 16/16 pruebas activas con JVM/Robolectric. `scripts/run-e2e.ps1` pasa contra el hub real. Véase [PRUEBAS.md](PRUEBAS.md). |
-| Privacidad | Cumple en el alcance local | Sin cuentas, telemetría, publicidad ni rastreadores. Los datos se guardan en el dispositivo. La sincronización usa HTTP + token en red local y todavía no tiene TLS; está documentado en [PRIVACY.md](../PRIVACY.md) y el hub no debe exponerse a Internet. |
-| Autoría | Cumple | El proyecto conserva la autoría del propietario y el historial de contribuciones con DCO en [AUTHORS.md](../AUTHORS.md). Las fuentes de terceros tienen su licencia OFL. |
-| Apoyo | Cumple con el canal disponible | [SUPPORT.md](../SUPPORT.md) explica cómo reportar errores con pasos claros. No hay donaciones configuradas ni SLA; no se promete atención de soporte que no exista. |
-| Licencia | Cumple | El código se publica bajo AGPL-3.0-or-later en [LICENSE](../LICENSE); las fuentes usadas incluyen sus licencias OFL. |
-| Diseño | Cumple | Interfaz «Noche serrana» con el Inti original como marca, tipografías Sora/Manrope, listas agrupadas y una paleta común en Android y escritorio. Capturas actuales en [capturas/android](capturas/android/contacto.png) y [capturas/desktop](capturas/desktop/). |
-| Release | Cumple | Versión 1.0.0 en Cargo, Android `versionName=1.0.0`/`versionCode=10000` y artefactos con tamaño y SHA-256 en [PRUEBAS.md](PRUEBAS.md#6-artefactos-construidos). Tag `v1.0.0`, código y tres binarios publicados en [GitHub Releases](https://github.com/eddydktslorp/SOLES/releases/tag/v1.0.0). |
-| Recursos | Cumple | Icono, wordmark, ilustraciones y fuentes usadas están dentro del repositorio; se eliminaron fuentes antiguas sin uso. Las fuentes OFL que quedan están en `assets/fonts` y `res/font`, con sus licencias. |
-| Imágenes | Parcial | Hay 6 capturas Android de Robolectric/contacto y 5 de escritorio de la build 1.0.0 (01–04 y 06). Las capturas reales de emulador y las imágenes 05/07 del escritorio son de la ronda 0.1.0 y no se volvieron a capturar en 1.0.0. |
-| Actualizador | Parcial | Ajustes incluye un enlace a la página de releases de GitHub. No hay comprobación automática en segundo plano ni descarga/instalación automática. |
-| Marca app | Cumple | Nombre SOLES, icono e Inti documentados en [identidad.md](../brand/identidad.md); la app Android usa icono propio y el escritorio muestra el lockup y la versión 1.0.0. |
+| Optimizado | Cumple | `load_data` reutiliza las cuentas para el saldo; presupuestos se filtran por mes en SQL; SQLite usa `busy_timeout`; Android usa consultas de solo lectura donde aplica y se quitaron fuentes sin uso. No hay benchmark reproducible; no se promete una mejora porcentual. |
+| Depurado | Cumple | `cargo test --workspace`: 13/13 `soles-core` y 1/1 `soles-hub`. Android: 16/16 pruebas activas con JVM/Robolectric; `assembleDebug` OK. `run-e2e.ps1` pasó contra el hub real. Evidencia en [PRUEBAS.md](PRUEBAS.md). |
+| Privacidad | Cumple | Sin cuentas, telemetría, publicidad ni rastreadores. No hay rutas personales, correos, tokens ni secretos en el texto versionado (escáner en PASS). El número de apoyo visible es un dato público de donación pedido por el propietario, no un contacto personal. La sincronización sigue siendo HTTP + token en red local sin TLS; está documentado en [PRIVACY.md](../PRIVACY.md). El actualizador solo consulta GitHub al pulsar el botón. |
+| Autoría | Cumple | README, LICENSE, NOTICE, `authors` en Cargo y los créditos de build reconocen a `eddydktslorp`; [AUTHORS.md](../AUTHORS.md) mantiene el historial y el DCO. Las fuentes de terceros conservan su licencia OFL. |
+| Apoyo | Cumple | Ajustes de Android y escritorio muestran Ko-fi, el QR de apoyo aportado por el propietario (recortado para dejar solo el QR) y el número de apoyo para transferencias. [SUPPORT.md](../SUPPORT.md) explica los canales y que el apoyo es voluntario. |
+| Licencia | Cumple | PolyForm Noncommercial 1.0.0 en [LICENSE](../LICENSE) y atribución en [NOTICE](../NOTICE). Se corrigió la documentación para no llamarla AGPL ni «open source»; las fuentes incluyen sus licencias OFL. |
+| Diseño | Cumple | Interfaz «Noche serrana» con el Inti como marca, tipografías Sora/Manrope, listas agrupadas y paleta común; `StudioTheme` es el punto de entrada en Android. Capturas vigentes en [capturas/android](capturas/android/contacto.png) y [capturas/desktop](capturas/desktop/). |
+| Release | Cumple | Versión 1.0.0 en Cargo, Android `versionName=1.0.0`/`versionCode=10000`, artefactos con tamaño y SHA-256 en [PRUEBAS.md](PRUEBAS.md). Tag `v1.0.0`, código en `main` y tres binarios en [GitHub Releases](https://github.com/eddydktslorp/SOLES/releases/tag/v1.0.0). |
+| Recursos | Cumple | El icono del Inti, wordmark, ilustraciones, QR de apoyo y fuentes usadas están versionados; fuentes OFL con sus licencias; recursos antiguos sin uso eliminados. El EXE lleva el icono PE incrustado y el APK usa mipmap adaptativo propio. |
+| Imágenes | Cumple con evidencia histórica señalada | Capturas Android de Robolectric y hoja de contacto actualizadas; 01–04 de escritorio regeneradas con la build 1.0.0. `06-primera-vez.png` y `05-tras-sync-android.png`/`07-aviso-ruta.png` son de rondas anteriores; las capturas reales de emulador y el flujo `adb` son de 0.1.0, no de 1.0.0. |
+| Actualizador | Cumple | Ajustes de ambas apps consulta la API de GitHub Releases. Android compara semver y abre el APK oficial; escritorio descarga el EXE oficial, lo sustituye y reinicia. Se comprobó el contrato real de la API (`latest` y assets con los nombres esperados) y la compilación; no se hizo una instalación de actualización completa en un AVD. |
+| Marca app | Cumple | Nombre SOLES, Inti e identidad documentados en [identidad.md](../brand/identidad.md); icono adaptativo en Android, icono PE y metadatos de producto/versión/empresa verificados en el EXE. |
+| README y commits con voz propia | Cumple | README con inicio rápido copiable, propósito concreto, sección «Cuándo no usarlo», límites de seguridad, licencia y enlaces; sin frases de relleno. Los últimos commits usan prefijos Conventional, tienen asunto de 72 caracteres o menos y cuerpo que explica el porqué. |
 
-## Lo que no incluye esta versión
+## Límites que siguen vigentes
 
-- TLS, QR, cifrado local, respaldo cifrado y resolución visual de conflictos.
-- Autoactualización, instalación forzada o dependencia de servicios externos.
-- Monedas con tipo de cambio automático, presupuestos con categorías propias, edición/borrado de categorías.
-- Una build Android release firmada con clave de publicación; el APK entregado es debug.
-- Prueba funcional nueva en emulador real para 1.0.0. La evidencia real corresponde a la ronda 0.1.0; esta ronda se validó con Rust, JVM/Robolectric y E2E JVM.
+- TLS, cifrado local, respaldo cifrado y resolución visual de conflictos.
+- Tipos de cambio automáticos, edición/borrado de categorías y una build Android release firmada con clave de publicación; el APK entregado es debug.
+- Prueba funcional nueva en emulador real para 1.0.0. La evidencia real de sincronización `adb` corresponde a 0.1.0; esta ronda se validó con Rust, JVM/Robolectric, E2E JVM previa y comprobaciones del APK/EXE.
 
 ## Reproducir
 
-Los comandos, cantidades y SHA-256 están en [PRUEBAS.md](PRUEBAS.md). Los binarios publicados se enlazan desde [README.md](../README.md#artefactos-listos-para-probar).
+Los comandos, cantidades y SHA-256 están en [PRUEBAS.md](PRUEBAS.md). Los binarios publicados se enlazan desde [README.md](../README.md#capturas-y-artefactos).

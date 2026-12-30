@@ -24,3 +24,6 @@ artifacts/screenshots/
 __pycache__/
 .DS_Store
 Thumbs.db
+
+# Estudio local con datos de terceros; no se distribuye en el repositorio.
+/research/

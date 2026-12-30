@@ -99,6 +99,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
+import app.soles.mobile.BuildConfig
 import app.soles.mobile.R
 import app.soles.mobile.core.AccountBalance
 import app.soles.mobile.core.BudgetProgress
@@ -115,6 +116,7 @@ import app.soles.mobile.core.parseAmountToMinor
 import app.soles.mobile.core.shortDate
 import app.soles.mobile.core.todayIso
 import app.soles.mobile.data.LedgerDatabase
+import app.soles.mobile.data.SolesUpdateManager
 import app.soles.mobile.data.SyncClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -782,6 +784,11 @@ private fun SettingsScreen(
     var message by remember { mutableStateOf(initialMessage) }
     var isError by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    val updateScope = rememberCoroutineScope()
+    var updateMessage by remember { mutableStateOf("") }
+    var updateAvailable by remember { mutableStateOf<app.soles.mobile.data.AvailableUpdate?>(null) }
+    var checkingUpdate by remember { mutableStateOf(false) }
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = SolesInk, unfocusedTextColor = SolesInk,
         focusedBorderColor = SolesAccent, unfocusedBorderColor = SolesBorder,
@@ -850,17 +857,82 @@ private fun SettingsScreen(
                 Text("Último cursor: ${data.syncSeq} · Dispositivo ${db.deviceId().take(8)}", color = SolesMuted, fontSize = 10.5.sp)
             }
         }
+        SolesCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp)) {
+                Text("Apoyar SOLES", style = MaterialTheme.typography.titleLarge, color = SolesInk)
+                Spacer(Modifier.height(4.dp))
+                Text("Es gratis y sin anuncios. Si te sirve, puedes apoyar el proyecto con Ko-fi o un QR. ¡Gracias!", color = SolesMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painterResource(R.drawable.apoyo_qr),
+                        contentDescription = "Código QR de apoyo",
+                        modifier = Modifier.size(132.dp).clip(RoundedCornerShape(10.dp)).background(Color.White),
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Número para transferencia", color = SolesMuted, fontSize = 11.5.sp)
+                        Text(SOLES_SUPPORT_NUMBER, color = SolesInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        SecondaryButton("Ko-fi · eddydktslorp", onClick = { uriHandler.openUri(SOLES_SUPPORT_URL) }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
+        SecondaryButton(
+            if (checkingUpdate) "Buscando actualizaciones…" else "Buscar actualizaciones",
+            onClick = {
+                if (!checkingUpdate) {
+                    checkingUpdate = true
+                    updateMessage = "Consultando GitHub…"
+                    updateAvailable = null
+                    updateScope.launch {
+                        val result = runCatching {
+                            withContext(Dispatchers.IO) {
+                                SolesUpdateManager(context).checkForUpdates(BuildConfig.VERSION_NAME)
+                            }
+                        }
+                        checkingUpdate = false
+                        result.onSuccess { update ->
+                            if (update == null) {
+                                updateMessage = "Tienes la última versión (${BuildConfig.VERSION_NAME})."
+                            } else {
+                                updateAvailable = update
+                                updateMessage = "Nueva versión ${update.version} disponible."
+                            }
+                        }.onFailure {
+                            updateMessage = "No se pudo consultar GitHub. Revisa tu conexión e inténtalo otra vez."
+                        }
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        updateAvailable?.let { update ->
+            PrimaryButton(
+                "Descargar SOLES ${update.version}",
+                onClick = { SolesUpdateManager(context).openDownload(update) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (updateMessage.isNotEmpty()) {
+            Text(
+                updateMessage,
+                color = if (updateMessage.startsWith("No se pudo")) SolesDanger else SolesMuted,
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Text(
-            "SOLES 1.0.0 · gratis para siempre · AGPL-3.0-or-later\nSincronización local con HTTP + token. No expongas el hub a Internet.",
+            "SOLES ${BuildConfig.VERSION_NAME} · gratis para siempre · PolyForm Noncommercial 1.0.0\nSincronización local con HTTP + token. No expongas el hub a Internet.",
             color = SolesMuted, fontSize = 10.5.sp, lineHeight = 16.sp, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         )
-        TextButton(
-            onClick = { uriHandler.openUri("https://github.com/eddydktslorp/SOLES/releases/latest") },
+        Text(
+            SOLES_AUTHOR_CREDIT,
+            color = SolesMuted, fontSize = 11.sp, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Buscar actualizaciones en GitHub", color = SolesAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        }
+        )
     }
 }
 

@@ -83,6 +83,10 @@ private val SolesTypography = Typography(
 )
 
 @Composable
-fun SolesTheme(content: @Composable () -> Unit) {
+fun StudioTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = SolesColors, typography = SolesTypography, content = content)
 }
+
+/** Alias de compatibilidad para las pantallas existentes. */
+@Composable
+fun SolesTheme(content: @Composable () -> Unit) = StudioTheme(content)

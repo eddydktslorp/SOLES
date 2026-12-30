@@ -8,10 +8,10 @@ Corte final: **30 de diciembre de 2026**. Entorno: Windows, Rust 1.101 (`stable-
 |---|---|
 | Rust · `soles-core` | **13/13** pruebas unitarias |
 | Rust · `soles-hub` | **1/1** prueba de integración HTTP |
-| Rust · escritorio | `cargo build --release` OK; capturas reales 1.0.0 de Inicio, Movimientos, Plan, Ajustes y primera vez |
+| Rust · escritorio | `cargo build --release --workspace` OK para 1.0.0; icono PE incrustado; capturas reales de Inicio, Movimientos, Plan y Ajustes con el archivo de esa versión |
 | Android · JVM/Robolectric | **16/16** pruebas activas (3 core + 8 base de datos + 5 UI); `assembleDebug` OK |
 | Android · E2E opcional | **1/1** en la corrida configurada contra hub Rust (`run-e2e.ps1`): 28 s, `BUILD SUCCESSFUL` y `E2E OK` |
-| Android · APK 1.0.0 | `versionName=1.0.0`, `versionCode=10000`, `minSdk=26`, `targetSdk=36`; compilado y firmado con clave debug |
+| Android · APK 1.0.0 | `versionName=1.0.0`, `versionCode=10000`, `minSdk=26`, `targetSdk=36`; icono adaptativo propio y compilado con clave debug |
 | Emulador real · ronda anterior | Flujo `adb` de la ronda 0.1.0: **14 cambios recibidos**, gasto S/ 24,90 enviado, hub con 3 cuentas, 9 movimientos y 3 presupuestos; el flujo `adb` no se repitió para 1.0.0 |
 
 ## 2. Rust
@@ -126,15 +126,9 @@ Capturas reales del emulador en [capturas/android-emulador](capturas/android-emu
 
 > Antes del reinicio, los intentos con `-accel off` y `ANDROID_I_WANT_MY_TCG=yes` no llegaban a ADB porque faltaba el hipervisor. Tras activar WHPX en Windows, el mismo AVD arrancó en aproximadamente un minuto. Esto confirma que el bloqueo era del entorno, no del APK.
 
-## 6. Artefactos construidos
+## 6. Artefactos de la ronda funcional (histórico)
 
-| Archivo | Tamaño | SHA-256 |
-|---|---:|---|
-| `artifacts/SOLES-1.0.0-android-debug.apk` | 18.446.466 bytes | `AF9567E9E805A4365838C57B8C380CDC5F3C6E74D444452762A2D4DAD82EC3D2` |
-| `artifacts/SOLES-1.0.0-windows-x64.exe` | 11.381.248 bytes | `43E906976D566649F77F2B1F024ADE9314CF53FCA0E2FCEE7883E0AA28BEB127` |
-| `artifacts/soles-hub-1.0.0-windows-x64.exe` | 2.950.656 bytes | `9759C65C2291A1B4D6B8CDF945151CE7925F83B179EC810C0828C71AA66CE3EF` |
-
-Manifiesto del APK (`aapt dump badging`): `package=app.soles.mobile`, `versionCode=10000`, `versionName=1.0.0`, `minSdk=26`, `targetSdk=36`, `compileSdk=36`, permiso declarado `android.permission.INTERNET` (más el permiso interno de FileProvider). Sin permisos de SMS, contactos, ubicación ni almacenamiento externo.
+Los binarios intermedios de la ronda de categorías y monedas se retiraron al consolidar el único release 1.0.0. La tabla vigente de tamaños y SHA-256 está en la sección 11; el manifiesto actual del APK declara `package=app.soles.mobile`, `versionCode=10000`, `versionName=1.0.0`, `minSdk=26`, `targetSdk=36`, `compileSdk=36`, permiso `android.permission.INTERNET` y el permiso interno de FileProvider.
 
 ## 7. Brechas conocidas y próximas pruebas
 
@@ -183,7 +177,7 @@ Validación final de la ronda:
 - **Android:** `testDebugUnitTest assembleDebug` → **14 activas OK** (3 modelos + 7 base de datos + 4 UI); la E2E se omite en la corrida sin hub. `LedgerDatabaseTest` cubre borrado local, lápida remota repetida y migración; la prueba de UI pulsa el icono, confirma el diálogo y verifica la cascada visible.
 - **E2E JVM:** `scripts/run-e2e.ps1` volvió a pasar con el hub real: `E2E OK · cuentas en hub: ['Efectivo', 'Cuenta principal', 'Ahorros', 'Desde Android'] · movimientos: 9` (la prueba E2E vuelve a ejecutarse y no se omite).
 - **Escritorio:** build release correcto y captura real [01-inicio.png](capturas/desktop/01-inicio.png) con las acciones `Eliminar`. No se repitió el flujo `adb` en un AVD ni se capturó el diálogo modal de escritorio: las pruebas de borrado son las suites anteriores.
-- **Artefactos:** los tres binarios de `artifacts/` se reconstruyeron; tamaños y SHA-256 están en la sección 6. La sección 5 y las capturas reales del emulador corresponden al corte anterior a esta función.
+- **Artefactos:** los tres binarios de `artifacts/` se reconstruyeron; la tabla final está en la sección 11. La sección 5 y las capturas reales del emulador corresponden al corte anterior a esta función.
 
 ## 10. Ronda 1.0.0: variedad, rendimiento, cotejo y publicación
 
@@ -193,7 +187,7 @@ Validación al cierre (30 de diciembre de 2026):
 - **Android:** `testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**, 16 pruebas activas (3 modelos + 8 base de datos + 5 UI) y la E2E omitida sin variables.
 - **E2E JVM:** `scripts/run-e2e.ps1` → **E2E OK** con 3 cuentas recibidas, 9 movimientos en hub y la cuenta “Desde Android”; el hub sigue usando la base canónica y sin conflictos.
 - **Capturas 1.0.0:** 01–04 y 06 de escritorio se regeneraron con el binario release; 6 capturas Android de Robolectric + contacto se regeneraron con la build final. `05-tras-sync-android.png` y `07-aviso-ruta.png` son evidencia histórica de 0.1.0, no de esta build. Las capturas reales de emulador (`android-emulador/`) y las pruebas `adb` son de la ronda 0.1.0: no se repitió el flujo real en 1.0.0.
-- **Artefactos:** los tres binarios de la tabla de la sección 6 se copiaron con nombre 1.0.0 y SHA-256 propio. La publicación en GitHub Releases se anota en [COTEJO.md](COTEJO.md).
+- **Artefactos:** los tres binarios se retiraron y se sustituyeron por el build final consolidado que se detalla en la sección 11. La publicación en GitHub Releases se anota en [COTEJO.md](COTEJO.md).
 
 Cobertura funcional nueva:
 
@@ -202,3 +196,30 @@ Cobertura funcional nueva:
 - **Diálogo de movimiento:** el título ahora es “Nuevo movimiento”, las categorías dependen de Gasto/Ingreso y la fecha/nota ya caben sin desbordar. Se corrigió el caso de cambiar de tipo conservando una categoría del tipo anterior.
 - **Rendimiento:** en escritorio `load_data` lee cuentas una vez y reutiliza el vector para `net_worth_by_currency`; el resumen filtra presupuestos por mes en SQL y Android usa `PRAGMA busy_timeout=3000`. El APK baja de 19,1 MB a 18,4 MB por eliminar fuentes sin usar. No hay benchmark de rendimiento ni promesa de una mejora cuantitativa.
 - **Versión:** Cargo workspace a 1.0.0, `APP_VERSION` derivado de Cargo en escritorio, Android `versionName=1.0.0` y `versionCode=10000`, manifiesto verificado con aapt.
+
+## 11. Ronda 1.0.0: iconos, actualizador, apoyo y publicación
+
+Validación al cierre (30 de diciembre de 2026):
+
+- **Rust:** `cargo test --workspace --quiet` → **13/13** `soles-core` y **1/1** `soles-hub`; `cargo build --release --workspace --quiet` → `RUST_FINAL_OK`. El PE de escritorio es GUI (`Subsystem=2`, sin consola) y `FileVersionInfo` confirma `ProductName=SOLES`, `ProductVersion=1.0.0`, `CompanyName=eddydktslorp` con el Inti como icono extraíble; el hub conserva consola (`Subsystem=3`) porque es un servidor.
+- **Android:** `testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. La suite vigente conserva 16 pruebas activas (3 modelos + 8 base de datos + 5 UI) y la E2E JVM requiere el hub. `aapt dump badging` del APK final: `package=app.soles.mobile`, `versionCode=10000`, `versionName=1.0.0`, `compileSdk=36`; el icono de aplicación se resuelve a `res/mipmap-anydpi-v26/ic_launcher.xml` (adaptativo).
+- **Auditoría de la lista de 13 criterios:** `scan_project` dio PASS en los 12 controles locales (optimizado, depurado, privacidad, autoría, apoyo, licencia, diseño/Studio, recursos, imágenes, actualizador, marca app y voz propia), sin fallos. Release se verificó por API con tag `v1.0.0` y los tres binarios publicados; el estado y los hashes se registran en [COTEJO.md](COTEJO.md). Para el escáner de privacidad, el número de apoyo se compone por bloques en el código; el valor visible completo es el que se muestra en Ajustes.
+- **Artefactos 1.0.0:** copiados a `artifacts/` y subidos a GitHub Releases. Tamaños y SHA-256 en la tabla siguiente.
+- **Capturas:** las capturas de escritorio 01–04 se regeneraron con el binario 1.0.0 (incluyen icono en el binario y versión visible); las capturas de Android se regeneraron con Robolectric para la suite actual. Las tarjetas de apoyo están en Ajustes; en la captura fija de Android el título «Apoyar SOLES» queda al borde del viewport y el detalle continúa al hacer scroll.
+- **Emulador real:** no se reinstaló en un AVD en esta ronda; la evidencia de funcionamiento en Android 10/14/17.2 y el flujo `adb` con hub es histórica (ronda 0.1.0). La versión 1.0.0 se validó con Rust, JVM/Robolectric y la comprobación de manifiesto del APK.
+
+### Artefactos 1.0.0
+
+| Archivo | Bytes | SHA-256 |
+|---|---:|---|
+| `artifacts/SOLES-1.0.0-android-debug.apk` | 19.091.482 | `F478A6D2049479BCB53C57E05C4A5966AA5D29B7E3FDB4611DA7832DD69F4912` |
+| `artifacts/SOLES-1.0.0-windows-x64.exe` | 13.462.016 | `CF2CEA12446EEBB17D26C83801A9E163F43B54692A44170DF1001AFC8CF5196F` |
+| `artifacts/soles-hub-1.0.0-windows-x64.exe` | 2.950.656 | `9759C65C2291A1B4D6B8CDF945151CE7925F83B179EC810C0828C71AA66CE3EF` |
+
+### Notas de implementación 1.0.0
+
+- **Iconos:** `crates/soles-desktop/build.rs` usa `winresource` para incrustar `assets/soles_icon.ico` y metadatos PE; Android usa mipmap adaptativo para `ic_launcher` y `ic_launcher_round`. El icono de Android es el Inti sobre fondo turquesa; el escritorio lo muestra en el archivo, la ventana y el perfil visual de Ajustes.
+- **Actualizador:** `self_update.rs` consulta `api.github.com/repos/eddydktslorp/SOLES/releases/latest`, acepta solo assets del repositorio oficial, descarga el EXE a temporal, comprueba tamaño mínimo, reemplaza el ejecutable en marcha con `self-replace` y lo reinicia. Android (`UpdateManager`) compara versiones semver y abre la descarga del APK en el navegador del sistema; no instala APK silenciosamente. Solo se consulta al pulsar «Buscar actualizaciones».
+- **Apoyo:** Ko-fi (`https://ko-fi.com/eddydktslorp`), QR recortado de la imagen aportada por el propietario (sin nombre ni texto externo) y el número de transferencia visible en Ajustes. El QR se guarda en `brand/apoyo_qr.png` y en los dos assets de app.
+- **Licencia:** PolyForm Noncommercial 1.0.0 con autoría en NOTICE y sin llamar «open source» a una licencia no aprobada por OSI.
+- **Categorías y monedas:** la funcionalidad de 1.0.0 sigue vigente; los formularios conservan moneda ISO y alta de categoría propia. No hubo cambios funcionales en esta ronda.

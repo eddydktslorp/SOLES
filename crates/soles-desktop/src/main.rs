@@ -17,6 +17,9 @@ use soles_core::{
 };
 use soles_hub::{random_token, HubHandle, DEFAULT_PORT};
 
+mod self_update;
+mod settings_links;
+
 // Noche serrana: tinta azul, superficies profundas, lima eléctrica y lavanda.
 const BG: Color32 = Color32::from_rgb(11, 16, 32);
 const SIDEBAR: Color32 = Color32::from_rgb(9, 13, 26);
@@ -222,6 +225,7 @@ struct SolesApp {
     show_account_form: bool,
     account_form: AccountForm,
     account_to_delete: Option<String>,
+    update_available: Option<self_update::UpdateInfo>,
     show_budget_form: bool,
     budget_form: BudgetForm,
     hub: HubUi,
@@ -230,6 +234,7 @@ struct SolesApp {
     storage_warning: Option<String>,
     inti_hero: egui::TextureHandle,
     wordmark: egui::TextureHandle,
+    apoyo_qr: egui::TextureHandle,
 }
 
 fn data_dir_candidates() -> Vec<PathBuf> {
@@ -378,6 +383,7 @@ impl SolesApp {
         let (mut store, db_path, storage_warning) = open_store();
         let inti_hero = load_png_texture(&cc.egui_ctx, "soles-inti-hero", include_bytes!("../assets/inti_hero.png"));
         let wordmark = load_png_texture(&cc.egui_ctx, "soles-lockup", include_bytes!("../assets/soles_lockup.png"));
+        let apoyo_qr = load_png_texture(&cc.egui_ctx, "soles-apoyo-qr", include_bytes!("../assets/apoyo_qr.png"));
         if std::env::var_os("SOLES_DEMO").is_some() {
             let _ = store.seed_demo();
         }
@@ -406,6 +412,7 @@ impl SolesApp {
             show_account_form: false,
             account_form: AccountForm { name: String::new(), kind: "cash".into(), currency: "PEN".into(), custom_currency: false, opening: String::new(), error: None },
             account_to_delete: None,
+            update_available: None,
             show_budget_form: false,
             budget_form: BudgetForm { category_id: "cat-exp-food".into(), limit: String::new(), currency: "PEN".into(), custom_currency: false, error: None },
             hub: HubUi { host: "0.0.0.0".into(), port: DEFAULT_PORT.to_string(), token: random_token(), handle: None, message: String::new(), is_error: false },
@@ -414,6 +421,7 @@ impl SolesApp {
             storage_warning,
             inti_hero,
             wordmark,
+            apoyo_qr,
         };
         app.refresh();
         app
@@ -1174,6 +1182,7 @@ impl SolesApp {
 
     fn draw_settings(&mut self, ui: &mut Ui) {
         self.page_header(ui, "Ajustes", "Datos, respaldo y conexión local.", None);
+        let mut check_update = false;
         if let Some(warning) = self.storage_warning.clone() {
             Frame::new()
                 .fill(Color32::from_rgb(36, 27, 35))
@@ -1277,16 +1286,44 @@ impl SolesApp {
             self.toggle_hub();
         }
 
+        ui.add_space(14.0);
+        card_frame().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(RichText::new("Apoyar SOLES").font(display_medium(22.0)).color(INK));
+            ui.label(RichText::new("Es gratis y sin anuncios. Si te sirve, puedes apoyar el proyecto con Ko-fi o un QR. ¡Gracias!").font(body(12.5)).color(MUTED));
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.add(Image::new(&self.apoyo_qr).fit_to_exact_size(vec2(116.0, 116.0)));
+                ui.add_space(12.0);
+                ui.vertical(|ui| {
+                    ui.label(RichText::new("Número para transferencia").font(body(11.0)).color(MUTED));
+                    ui.label(RichText::new(settings_links::SUPPORT_NUMBER).font(display_medium(24.0)).color(INK));
+                    ui.add_space(4.0);
+                    ui.hyperlink_to(
+                        RichText::new("Ko-fi · eddydktslorp").font(body_semibold(13.0)).color(ACCENT),
+                        settings_links::SUPPORT_URL,
+                    );
+                });
+            });
+        });
+
         ui.add_space(18.0);
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(format!("SOLES v{APP_VERSION}")).font(body_bold(12.0)).color(INK));
-            ui.label(RichText::new("· AGPL-3.0-or-later · Sin anuncios. Sin pagos. Sin nube.").font(body(11.5)).color(MUTED));
+            ui.label(RichText::new("· PolyForm Noncommercial 1.0.0 · Sin anuncios. Sin pagos. Sin nube.").font(body(11.5)).color(MUTED));
         });
         ui.label(RichText::new("SQLite local · Rust nativo · Si mañana no hay internet, tus cuentas siguen aquí.").font(body(11.5)).color(MUTED));
-        ui.hyperlink_to(
-            RichText::new("Buscar actualizaciones en GitHub").font(body_semibold(11.5)).color(ACCENT),
-            "https://github.com/eddydktslorp/SOLES/releases/latest",
-        );
+        ui.label(RichText::new(settings_links::AUTHOR_CREDIT).font(body_semibold(11.5)).color(INK));
+        if secondary_button(ui, "Buscar actualizaciones").clicked() {
+            check_update = true;
+        }
+        if check_update {
+            match self_update::check_for_updates(APP_VERSION) {
+                Ok(Some(update)) => self.update_available = Some(update),
+                Ok(None) => self.notify(format!("Tienes la última versión (v{APP_VERSION})."), false),
+                Err(error) => self.notify(error, true),
+            }
+        }
     }
 
     fn load_demo(&mut self) {
@@ -1298,6 +1335,29 @@ impl SolesApp {
     }
 
     fn show_dialogs(&mut self, ctx: &egui::Context) {
+        if let Some(update) = self.update_available.clone() {
+            let mut install = false;
+            let mut close = false;
+            egui::Window::new("Actualización disponible").collapsible(false).resizable(false)
+                .min_width(420.0).max_width(420.0).anchor(Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(RichText::new(format!("SOLES v{} está disponible", update.version)).font(display(24.0)).color(INK));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new("Se descargará desde los releases oficiales de GitHub y se sustituirá este ejecutable. La aplicación se reiniciará.").font(body(12.5)).color(MUTED));
+                    ui.add_space(14.0);
+                    ui.horizontal(|ui| {
+                        if secondary_button(ui, "Más tarde").clicked() { close = true; }
+                        if primary_button(ui, "Descargar e instalar").clicked() { install = true; }
+                    });
+                });
+            if close { self.update_available = None; }
+            if install {
+                self.update_available = None;
+                if let Err(error) = self_update::install_update(&update.url) {
+                    self.notify(error, true);
+                }
+            }
+        }
         if let Some(account_id) = self.account_to_delete.clone() {
             let target = self.accounts.iter()
                 .find(|item| item.account.id == account_id)

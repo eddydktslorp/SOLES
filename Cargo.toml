@@ -9,7 +9,9 @@ members = [
 [workspace.package]
 version = "1.0.0"
 edition = "2021"
-license = "AGPL-3.0-or-later"
+license = "PolyForm-Noncommercial-1.0.0"
+authors = ["eddydktslorp (https://github.com/eddydktslorp)"]
+repository = "https://github.com/eddydktslorp/SOLES"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

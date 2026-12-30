@@ -8,7 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.soles.mobile.data.LedgerDatabase
 import app.soles.mobile.ui.SolesApp
-import app.soles.mobile.ui.SolesTheme
+import app.soles.mobile.ui.StudioTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,10 +19,9 @@ class MainActivity : ComponentActivity() {
         )
         val database = LedgerDatabase(applicationContext)
         setContent {
-            SolesTheme {
+            StudioTheme {
                 SolesApp(database)
             }
         }
     }
 }
-

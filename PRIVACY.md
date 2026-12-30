@@ -21,7 +21,7 @@
 
 ## Conservación y borrado
 
-Los datos se quedan en tu dispositivo hasta que borres la base o la carpeta de datos. Eliminar una cuenta o un movimiento crea una lápida versionada para propagar la eliminación a otros dispositivos; no es un borrado seguro del disco. Para una eliminación física completa, borra los archivos de la base en todos los dispositivos y las copias. Las exportaciones CSV/JSON no están cifradas en 1.0.0: protégelas como protegerías cualquier extracto bancario.
+Los datos se quedan en tu dispositivo hasta que borres la base o la carpeta de datos. Eliminar una cuenta o un movimiento crea una lápida versionada para propagar la eliminación a otros dispositivos; no es un borrado seguro del disco. Para una eliminación física completa, borra los archivos de la base en todos los dispositivos y las copias. Las exportaciones CSV/JSON no están cifradas en 1.0.0: protégelas como protegerías cualquier extracto bancario. El actualizador solo se comunica con la API pública de GitHub Releases cuando pulsas «Buscar actualizaciones»; no envía datos financieros.
 
 ## Contacto
 

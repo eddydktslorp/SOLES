@@ -4,10 +4,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El
 
 ## [1.0.0] — 2026-12-30
 
-Primera versión estable del proyecto local y sin anuncios.
+Primera versión estable. Escritorio Windows, app Android y hub local; todo gratis, sin anuncios.
 
 ### Añadido
 
+- **Icono propio en ambas builds**: el APK usa un icono adaptativo con el Inti y el ejecutable de Windows lo lleva incrustado como icono de archivo y de ventana.
+- **Actualizador desde Ajustes**: Android consulta GitHub Releases y abre la descarga del APK; escritorio consulta la última release y puede descargar el `.exe`, reemplazarse y reiniciarse.
+- **Tema Studio** como nombre y punto de entrada del tema visual oscuro, compartido por Android y escritorio.
+- **Apoyo económico opcional**: enlace a Ko-fi y tarjeta con el QR de Yape; se muestra solo el número de apoyo para transferencias, sin el nombre ni la etiqueta de la otra app.
 - **Categorías propias** en Android y escritorio, con alta en línea desde el formulario de movimiento (“Otra categoría”→“Crear y usar”). Aparecen en la lista de categorías y se sincronizan como entidad `category`; el ID determinista evita duplicados entre dispositivos.
 - **Selección de moneda** en los formularios de cuenta, presupuesto y movimiento: monedas frecuentes (PEN, USD, EUR, COP, MXN, BRL, GBP) o un código ISO 4217 de tres letras escrito a mano.
 - En movimientos, la moneda filtra las cuentas compatibles; una transferencia exige origen y destino con la misma moneda. Cambiar de tipo actualiza las categorías y limpia una categoría propia a medio crear.
@@ -17,7 +21,8 @@ Primera versión estable del proyecto local y sin anuncios.
 
 ### Cambiado
 
-- Versión del workspace Rust, binarios, Android `versionName=1.0.0` y `versionCode=10000`.
+- Licencia a **PolyForm Noncommercial 1.0.0**, con atribución de autoría en NOTICE.
+- Versión del workspace Rust, binarios y Android `versionName=1.0.0`, `versionCode=10000`.
 - Los paquetes release de Windows se optimizan con `opt-level=3` y los recursos de fuentes usados incluyen solo los pesos necesarios.
 - Android lee las consultas de solo lectura en `readableDatabase`, reutiliza las cuentas ya cargadas para calcular el patrimonio por moneda y filtra el mes de los presupuestos en SQL.
 - SQLite en Rust añade `busy_timeout=5000`.
@@ -27,7 +32,7 @@ Primera versión estable del proyecto local y sin anuncios.
 
 - El cambio de tipo de movimiento en escritorio podía conservar una categoría del tipo anterior; ahora se ajusta la selección.
 - La categoría y la cuenta de un formulario se validan contra el tipo y la moneda elegidos.
-- Los textos de versión y la seguridad local dejan de presentar 1.0.0 como alpha.
+- Los textos de versión y la seguridad local dejan de presentar la aplicación como alpha.
 
 ### Mantenido
 

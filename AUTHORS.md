@@ -6,7 +6,7 @@
 
 - Autor y mantenedor: **eddydktslorp** (<https://github.com/eddydktslorp>).
 - Código fuente: <https://github.com/eddydktslorp/SOLES>.
-- Las contribuciones se reciben como pull requests bajo la licencia GNU AGPL-3.0-or-later. Añade `Signed-off-by:` al final de cada commit para aceptar el [Developer Certificate of Origin](https://developercertificate.org/).
+- Las contribuciones se reciben como pull requests bajo la licencia PolyForm Noncommercial 1.0.0. Añade `Signed-off-by:` al final de cada commit para aceptar el [Developer Certificate of Origin](https://developercertificate.org/).
 
 ## Recursos de terceros
 
