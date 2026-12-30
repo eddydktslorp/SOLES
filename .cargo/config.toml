@@ -1,0 +1,4 @@
+[env]
+TMP = { value = "target", relative = true }
+TEMP = { value = "target", relative = true }
+TMPDIR = { value = "target", relative = true }

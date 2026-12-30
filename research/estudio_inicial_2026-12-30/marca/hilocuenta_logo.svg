@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Hilocuenta">
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="#0F766E"/>
+  <path d="M315 810 L315 300 C315 165 565 165 565 355 L565 800" fill="none" stroke="#F7F2E8" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M575 665 C690 565 815 650 775 772 C748 860 650 875 605 812" fill="none" stroke="#E07A5F" stroke-width="62" stroke-linecap="round"/>
+  <circle cx="580" cy="685" r="45" fill="#E07A5F"/>
+  <circle cx="180" cy="840" r="7" fill="#F7F2E8"/><circle cx="205" cy="840" r="7" fill="#F7F2E8"/><circle cx="230" cy="840" r="7" fill="#F7F2E8"/>
+</svg>

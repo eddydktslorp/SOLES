@@ -1,0 +1,13 @@
+﻿app,tema,subconjunto,conteo,denominador,ids,nota
+Gestor de gastos - finanzas,publicidad,4★,3,25,GES-4-07;GES-4-12;GES-4-15,Tres reseñas la señalan como lo que impide la quinta estrella.
+Mis Finanzas: Gastos en orden,rendimiento y estabilidad,4★,5,25,MFI-4-07;MFI-4-08;MFI-4-14;MFI-4-20;MFI-4-23,"Bloqueo, pantalla en blanco, saldos duplicados o registros desordenados."
+Mis Finanzas: Gastos en orden,limitaciones de exportación,4★,2,25,MFI-4-03;MFI-4-05,"Exportación de pago, limitada por cuenta/mes o poco práctica."
+Mis Finanzas: Gastos en orden,uso prolongado,5★,10,25,MFI-5-02;MFI-5-04;MFI-5-05;MFI-5-07;MFI-5-15;MFI-5-16;MFI-5-17;MFI-5-19;MFI-5-20;MFI-5-25,Mencionan años de uso o desde qué año usan la app.
+Gestor de Gastos: Spendee,lentitud o retraso tras el rediseño,4★,5,25,SPE-4-06;SPE-4-08;SPE-4-09;SPE-4-12;SPE-4-13,"Teclado, ingreso o rendimiento general; una reseña menciona dos teléfonos."
+Gestor de Gastos: Spendee,cobertura bancaria insuficiente,4★,3,25,SPE-4-05;SPE-4-16;SPE-4-24,"Piden bancos de Colombia, Nequi o Bancolombia."
+Gestor de Gastos: Spendee,moneda principal incorrecta,4★,1,25,SPE-4-10,ARS configurada vuelve a USD al ingresar un gasto.
+Gestor de Gastos: Spendee,respuesta del desarrollador,muestra completa,49,50,49 de 50 reseñas,25 de 25 en 5★ y 24 de 25 en 4★ tienen respuesta pública; no implica calidad de la respuesta.
+Gestor de gastos - finanzas,reseña de 5★ con tres palabras o menos,5★,7,25,"Ver hoja Reseñas (palabras_texto<=3, calificación=5)",Métrica descriptiva de densidad de texto; no mide veracidad.
+Mis Gastos: Gestor de gastos,reseña de 5★ con tres palabras o menos,5★,15,25,"Ver hoja Reseñas (palabras_texto<=3, calificación=5)",Métrica descriptiva de densidad de texto; no mide veracidad.
+Mis Finanzas: Gastos en orden,reseña de 5★ con tres palabras o menos,5★,2,25,"Ver hoja Reseñas (palabras_texto<=3, calificación=5)",Métrica descriptiva de densidad de texto; no mide veracidad.
+Gestor de Gastos: Spendee,reseña de 5★ con tres palabras o menos,5★,17,25,"Ver hoja Reseñas (palabras_texto<=3, calificación=5)",Métrica descriptiva de densidad de texto; no mide veracidad.

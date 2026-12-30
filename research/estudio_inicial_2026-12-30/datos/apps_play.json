@@ -1,0 +1,218 @@
+{
+  "corte_utf8": "2026-12-30T10:10:38.679830+00:00",
+  "metodo": "Google Play Store via google-play-scraper 1.4.0; newest 25 reviews for each of 4 and 5 stars per app",
+  "apps": [
+    {
+      "slug": "gestor-gastos",
+      "code": "GES",
+      "name": "Gestor de gastos - finanzas",
+      "package": "ru.innim.my_finance",
+      "locale": "es-PE",
+      "url": "https://play.google.com/store/apps/details?id=ru.innim.my_finance&hl=es&gl=pe",
+      "title": "Gestor de gastos - finanzas",
+      "developer": "Cleaner + Antivirus + VPN company",
+      "score": 4.9079695,
+      "ratings": 495833,
+      "reviews": 4125,
+      "installs": "10.000.000+",
+      "realInstalls": 13266191,
+      "version": "1.16.2",
+      "released": "13 jul 2020",
+      "free": true,
+      "containsAds": true,
+      "adSupported": true,
+      "offersIAP": true,
+      "inAppProductPrice": "S/ 7.49 - S/ 159.99 por elemento",
+      "genre": "Finanzas",
+      "privacyPolicy": "https://financewalletapp.com/docs/privacy_policy.html",
+      "updated_utc": "2026-12-26T08:23:42Z",
+      "histogram_1a5": [
+        2312,
+        424,
+        1840,
+        31007,
+        460059
+      ],
+      "histogram_pct_1a5": [
+        0.47,
+        0.09,
+        0.37,
+        6.26,
+        92.82
+      ],
+      "reviews_sample_counts": {
+        "4": 25,
+        "5": 25
+      },
+      "reviews_sample_date_range": {
+        "4": [
+          "2026-10-28T16:28:24Z",
+          "2026-12-22T21:27:16Z"
+        ],
+        "5": [
+          "2026-12-20T15:26:46Z",
+          "2026-12-29T00:37:43Z"
+        ]
+      }
+    },
+    {
+      "slug": "mis-gastos",
+      "code": "MGA",
+      "name": "Mis Gastos: Gestor de gastos",
+      "package": "com.freeman.moneymanager",
+      "locale": "es-PE",
+      "url": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&hl=es&gl=pe",
+      "title": "Mis Gastos: Gestor de gastos",
+      "developer": "Horoscope365",
+      "score": 4.9288435,
+      "ratings": 343083,
+      "reviews": 3108,
+      "installs": "10.000.000+",
+      "realInstalls": 10195232,
+      "version": "1.1.153",
+      "released": "5 sept 2022",
+      "free": true,
+      "containsAds": true,
+      "adSupported": true,
+      "offersIAP": true,
+      "inAppProductPrice": "S/ 9.99 - S/ 59.90 por elemento",
+      "genre": "Finanzas",
+      "privacyPolicy": "https://money.quhou123.com/Info/privacyPolicy",
+      "updated_utc": "2026-12-27T11:50:21Z",
+      "histogram_1a5": [
+        393,
+        0,
+        2143,
+        18284,
+        322129
+      ],
+      "histogram_pct_1a5": [
+        0.11,
+        0.0,
+        0.62,
+        5.33,
+        93.93
+      ],
+      "reviews_sample_counts": {
+        "4": 25,
+        "5": 25
+      },
+      "reviews_sample_date_range": {
+        "4": [
+          "2026-11-02T18:03:27Z",
+          "2026-12-26T15:32:42Z"
+        ],
+        "5": [
+          "2026-12-23T20:29:35Z",
+          "2026-12-28T19:57:52Z"
+        ]
+      }
+    },
+    {
+      "slug": "mis-finanzas",
+      "code": "MFI",
+      "name": "Mis Finanzas: Gastos en orden",
+      "package": "cicero.minhasfinancas",
+      "locale": "pt-BR",
+      "url": "https://play.google.com/store/apps/details?id=cicero.minhasfinancas&hl=pt_BR&gl=br",
+      "title": "Minhas Finanças: Controle e IA",
+      "developer": "Nimtech TI",
+      "score": 4.822325,
+      "ratings": 124798,
+      "reviews": 34001,
+      "installs": "1.000.000+",
+      "realInstalls": 3518351,
+      "version": "7.3.2",
+      "released": "19 de jan. de 2013",
+      "free": true,
+      "containsAds": true,
+      "adSupported": true,
+      "offersIAP": true,
+      "inAppProductPrice": "R$ 1,99 – R$ 399,90 por item",
+      "genre": "Finanças",
+      "privacyPolicy": "https://minhasfinancas.app.br/politicas-privacidade",
+      "updated_utc": "2026-12-19T12:21:00Z",
+      "histogram_1a5": [
+        2051,
+        916,
+        2117,
+        6975,
+        112733
+      ],
+      "histogram_pct_1a5": [
+        1.64,
+        0.73,
+        1.7,
+        5.59,
+        90.34
+      ],
+      "reviews_sample_counts": {
+        "4": 25,
+        "5": 25
+      },
+      "reviews_sample_date_range": {
+        "4": [
+          "2026-10-06T15:11:29Z",
+          "2026-12-28T14:59:16Z"
+        ],
+        "5": [
+          "2026-12-28T13:55:55Z",
+          "2026-12-28T20:44:29Z"
+        ]
+      }
+    },
+    {
+      "slug": "spendee",
+      "code": "SPE",
+      "name": "Gestor de Gastos: Spendee",
+      "package": "com.cleevio.spendee",
+      "locale": "es-PE",
+      "url": "https://play.google.com/store/apps/details?id=com.cleevio.spendee&hl=es&gl=pe",
+      "title": "Gestor de Gastos: Spendee",
+      "developer": "SPENDEE a.s.",
+      "score": 4.55,
+      "ratings": 65464,
+      "reviews": 131,
+      "installs": "1.000.000+",
+      "realInstalls": 2959565,
+      "version": "6.0.16",
+      "released": "13 nov 2013",
+      "free": true,
+      "containsAds": false,
+      "adSupported": false,
+      "offersIAP": true,
+      "inAppProductPrice": "S/ 6.09 - S/ 449.90 por elemento",
+      "genre": "Finanzas",
+      "privacyPolicy": "https://www.spendee.com/privacy-policy/",
+      "updated_utc": "2026-12-21T09:11:43Z",
+      "histogram_1a5": [
+        1875,
+        1250,
+        5179,
+        7144,
+        49745
+      ],
+      "histogram_pct_1a5": [
+        2.88,
+        1.92,
+        7.94,
+        10.96,
+        76.3
+      ],
+      "reviews_sample_counts": {
+        "4": 25,
+        "5": 25
+      },
+      "reviews_sample_date_range": {
+        "4": [
+          "2026-02-03T14:58:27Z",
+          "2026-12-28T06:13:52Z"
+        ],
+        "5": [
+          "2026-12-04T16:18:13Z",
+          "2026-12-27T00:01:48Z"
+        ]
+      }
+    }
+  ]
+}

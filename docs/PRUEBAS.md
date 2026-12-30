@@ -1,0 +1,204 @@
+# Pruebas y validación
+
+Corte final: **30 de diciembre de 2026**. Entorno: Windows, Rust 1.101 (`stable-x86_64-pc-windows-gnu`), JDK 21.0.7, Android SDK 36, Gradle 8.14.3, AGP 8.13.0, Kotlin 2.2.10.
+
+## 1. Resumen
+
+| Suite | Resultado |
+|---|---|
+| Rust · `soles-core` | **13/13** pruebas unitarias |
+| Rust · `soles-hub` | **1/1** prueba de integración HTTP |
+| Rust · escritorio | `cargo build --release` OK; capturas reales 1.0.0 de Inicio, Movimientos, Plan, Ajustes y primera vez |
+| Android · JVM/Robolectric | **16/16** pruebas activas (3 core + 8 base de datos + 5 UI); `assembleDebug` OK |
+| Android · E2E opcional | **1/1** en la corrida configurada contra hub Rust (`run-e2e.ps1`): 28 s, `BUILD SUCCESSFUL` y `E2E OK` |
+| Android · APK 1.0.0 | `versionName=1.0.0`, `versionCode=10000`, `minSdk=26`, `targetSdk=36`; compilado y firmado con clave debug |
+| Emulador real · ronda anterior | Flujo `adb` de la ronda 0.1.0: **14 cambios recibidos**, gasto S/ 24,90 enviado, hub con 3 cuentas, 9 movimientos y 3 presupuestos; el flujo `adb` no se repitió para 1.0.0 |
+
+## 2. Rust
+
+Comando ejecutado:
+
+```powershell
+$env:PATH = "C:\Users\User\.cargo\bin;$env:PATH"
+$env:TEMP = "$PWD\target"; $env:TMP = "$PWD\target"; $env:TMPDIR = "$PWD\target"
+cargo +stable-x86_64-pc-windows-gnu test --workspace
+```
+
+Resultado: `running 13 tests … ok`, `running 1 test … ok`, sin fallos.
+
+`soles-core` verifica:
+
+- formato de dinero sin coma flotante (`S/ 1.234,56`, negativos, otras monedas);
+- validación de fechas/meses y rechazo de importes cero/negativos;
+- saldo derivado, transferencia neutra para ingresos/gastos;
+- presupuestos que solo cuentan el mes/categoría/moneda correctos, con ID determinista por mes/categoría/moneda para que dos dispositivos con los mismos datos de ejemplo no choquen al sincronizar;
+- CSV completo y snapshot con 3 cuentas, 8 movimientos y 3 presupuestos de ejemplo;
+- idempotencia del hub, detección de conflicto sin sobrescribir y cursor incremental.
+- borrado de cuenta en cascada: saldos, movimientos activos, transferencias que tocan la cuenta y lápidas versionadas en el outbox; segunda llamada idempotente;
+- aplicación de una lápida de cuenta en el hub y en otro dispositivo, con cascada y convergencia sin conflictos al reenviar las lápidas originales;
+- migración de una base v1 a v2: conserva la cuenta existente y añade `deleted` con valor 0.
+- categorías propias en español e inglés: nombre normalizado, ID determinista (mismo nombre + tipo siempre coincide), creación idempotente y envío entre dos dispositivos con el mismo resultado.
+
+`soles-hub` levanta un servidor real en `127.0.0.1:0` y prueba: ping abierto, rechazo 401 sin token, push autenticado, pull de cambios, idempotencia y segunda ronda de un dispositivo.
+
+Escritorio: `cargo +stable-x86_64-pc-windows-gnu check -p soles-desktop` compila; el build release se ejecutó fuera del entorno de Cargo con `EFRAME_SCREENSHOT_TO` y salió con código 0. Las capturas se generaron desde el binario real (no son maquetas): [capturas de escritorio](capturas/desktop/).
+
+## 3. Android: pruebas JVM y de interfaz
+
+Comandos:
+
+```powershell
+$env:JAVA_HOME = "C:\Users\User\.gradle\jdks\eclipse_adoptium-21-amd64-windows.2"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+cd android
+.\gradlew.bat testDebugUnitTest --rerun-tasks
+```
+
+Resultado por archivo:
+
+| Archivo | Pruebas | Fallos | Qué cubre |
+|---|---:|---:|---|
+| `LedgerModelsTest` | 3 | 0 | formato/parseo de importes, etiquetas de mes/fecha/tipo |
+| `LedgerDatabaseTest` | 8 | 0 | saldos demo, presupuestos, outbox/CSV, aplicación remota idempotente, borrado en cascada, lápidas remotas, migración v1→v2 y categorías propias |
+| `ScreenshotSmokeTest` | 5 | 0 | primera pantalla, 4 pestañas, alta offline con categoría propia y moneda, confirmación de borrado de cuenta; guarda 6 capturas |
+| `SyncClientE2ETest` | 1 | 0 cuando hay hub; se omite en la corrida normal sin variables E2E | cliente Android ↔ hub Rust real |
+
+La corrida completa sin hub termina `BUILD SUCCESSFUL`: 16 pruebas activas pasan y la E2E se marca *skipped*. La corrida con `SOLES_E2E_HUB_URL`/`SOLES_E2E_HUB_TOKEN` ejecuta la decimoséptima y pasa. El archivo `android/app/build/test-results/testDebugUnitTest/` conserva el detalle XML.
+
+Las capturas de `ScreenshotSmokeTest` están en `android/app/build/screenshots/` y publicadas en [capturas/android](capturas/android/). La prueba de alta escribe **24,90** en el campo con `testTag("tx-amount")`, pulsa “Guardar movimiento”, verifica que el diálogo desaparece y que la base pasa de 8 a 9 movimientos. La prueba de categoría propia escribe “Mascotas”, la guarda y verifica que reaparece como opción; la de moneda cambia a euros y comprueba que el importe queda en esa divisa.
+
+La prueba de interfaz del borrado abre el diálogo desde el icono de papelera, comprueba el aviso y pulsa `confirm-delete-account`; después verifica que la cuenta desaparece de Inicio y que el número de movimientos baja de 8 a 4. Los diálogos modales de Compose no se capturan en el PNG del decorView de Robolectric, por eso la evidencia visual de la confirmación es la prueba de interacción, no una captura.
+
+## 4. Prueba de interoperabilidad Android ↔ Rust
+
+Script reproducible:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-e2e.ps1
+```
+
+El script compila hub y escritorio, crea una base canónica nueva con los datos de ejemplo del escritorio, inicia `soles-hub.exe` en `127.0.0.1:8790`, ejecuta `SyncClientE2ETest` y finalmente consulta SQLite para comprobar el resultado del lado hub.
+
+Salida del último corte (30 de diciembre de 2026):
+
+```text
+BUILD SUCCESSFUL in 28s
+E2E OK · cuentas en hub: ['Efectivo', 'Cuenta principal', 'Ahorros', 'Desde Android'] · movimientos: 9
+```
+
+Qué demuestra:
+
+- Android parte de una base vacía y recibe 3 cuentas, 8 movimientos y 3 presupuestos creados en Rust.
+- El saldo de “Cuenta principal” coincide en ambos lados: **S/ 3.365,50**.
+- Android crea la cuenta “Desde Android” (S/ 123,45), gasta S/ 3,45 y sincroniza: el hub la acepta, sin conflictos, con saldo final S/ 120,00.
+- Los `op_id`, versiones, monedas e importes del payload JSON son compatibles entre Rust y Kotlin.
+
+## 5. Emulador Android real
+
+Esta sección conserva la evidencia del flujo real de la ronda de rediseño «Noche serrana». El borrado de cuentas se añadió después y se validó con las suites Rust, Robolectric y E2E JVM descritas en la sección 9; no se volvió a encender un AVD en esa ronda.
+
+Se verificó `emulator-check accel` → `WHPX(10.0.26200) is installed and usable`; `HypervisorPresent=True`. AVD usada:
+
+| AVD | Android | Imagen | Resultado |
+|---|---|---|---|
+| `Medium_Phone_2` | 14 (API 34 ext12) | google_apis_playstore x86_64 | **Arrancó, app instalada y probada** |
+| `Medium_Phone` | 10 (API 29) | google_apis_playstore x86_64 | **Arrancó, APK instalado y app abierta**; smoke de primera pantalla |
+| `Medium_Phone_3` | 17 (API 37.2) | google_apis_playstore_ps16k x86_64 | **Arrancó, APK instalado y app abierta**; smoke de primera pantalla |
+
+La matriz cubre tres APIs distintas (29, 34 y 37) sobre pantallas 1080 × 2400. En las tres se confirmó `mCurrentFocus=app.soles.mobile/…MainActivity` y se tomó captura de la pantalla inicial. El flujo completo de alta, sincronización y escritorio se ejecutó en Android 14. Las capturas de los tres AVD están en `docs/capturas/android-emulador/` (`api29-a10.png`, `api372-a17.png` y las de Android 14).
+
+Especificaciones de la AVD usada: 1080 × 2400 px, densidad 420 dpi, 2 GB RAM. APK `0.1.0` instalado con `adb install -r`; `topResumedActivity` confirmó `app.soles.mobile/.MainActivity`.
+
+### Flujo real ejecutado con `adb`
+
+1. **Primer arranque:** pantalla vacía con “Empieza con una cuenta”; “Crear cuenta” y “Datos de ejemplo” visibles.
+2. **Cargar ejemplo:** toque en “Datos de ejemplo”; Inicio muestra **S/ 3.843,00** y **US$ 800,00**, tres cuentas, ingresos S/ 2.970,00 y gastos S/ 1.227,00.
+3. **Pull limpio:** se borraron los datos de la app; en Ajustes se ingresó token `soles-emulador-2026` y se pulsó “Guardar y sincronizar”. Resultado visible: **“Sincronizado: 0 enviados, 14 recibidos.”**, cursor 14. Inicio muestra los datos del hub (S/ 3.843,00).
+4. **Alta offline:** desde los datos traídos del hub se abrió “Nuevo movimiento” → importe `24.90` → “Guardar movimiento”; Inicio muestra **S/ 3.818,10**, gastos S/ 1.251,90 y Efectivo S/ 452,60. El formulario tenía Gasto, Efectivo y Comida preseleccionados; no se usó red.
+5. **Push:** nueva sincronización desde Ajustes: **“Sincronizado: 1 enviado, 0 recibidos.”**, cursor 15. La app se recompiló después de corregir la pluralización; el envío ya estaba verificado en esta corrida.
+6. **Verificación canónica:** SQLite del hub: 3 cuentas, **9 movimientos**, 3 presupuestos, último `amount_minor=2490`, `outbox max(seq)=15`.
+7. **Verificación en escritorio:** al abrir el escritorio contra la misma base, el resumen muestra S/ 3.818,10, Efectivo S/ 452,60 y el movimiento “Comida” del 30 de diciembre por –S/ 24,90 enviado desde Android.
+8. **Exportar CSV:** el botón abre el selector del sistema (`ChooserActivity`) y crea `files/exports/soles-movimientos-20261230-014317.csv` (1.147 bytes) en la carpeta privada de la app.
+
+Capturas reales del emulador en [capturas/android-emulador](capturas/android-emulador/): pantalla vacía, inicio con datos, formulario, después de guardar, sincronización, datos recibidos y gasto local ya guardado (01–07). La captura de escritorio que muestra el gasto de Android es [05-tras-sync-android.png](capturas/desktop/05-tras-sync-android.png).
+
+> **Corrección de integridad encontrada en esta ronda:** al sincronizar dos dispositivos que habían cargado los datos de ejemplo, el hub devolvió 422 porque ambos creaban el mismo presupuesto (mes/categoría/moneda) con IDs UUID distintos. Se corrigió en el modelo: el ID del presupuesto es determinista y una creación idéntica —salvo `updated_at`— se considera ya aplicada. El test `identical_budgets_from_two_demo_devices_converge_without_conflict` cubre el caso. La base del hub se descartó y se repitió el flujo limpio anterior.
+
+> Antes del reinicio, los intentos con `-accel off` y `ANDROID_I_WANT_MY_TCG=yes` no llegaban a ADB porque faltaba el hipervisor. Tras activar WHPX en Windows, el mismo AVD arrancó en aproximadamente un minuto. Esto confirma que el bloqueo era del entorno, no del APK.
+
+## 6. Artefactos construidos
+
+| Archivo | Tamaño | SHA-256 |
+|---|---:|---|
+| `artifacts/SOLES-1.0.0-android-debug.apk` | 18.446.466 bytes | `AF9567E9E805A4365838C57B8C380CDC5F3C6E74D444452762A2D4DAD82EC3D2` |
+| `artifacts/SOLES-1.0.0-windows-x64.exe` | 11.381.248 bytes | `43E906976D566649F77F2B1F024ADE9314CF53FCA0E2FCEE7883E0AA28BEB127` |
+| `artifacts/soles-hub-1.0.0-windows-x64.exe` | 2.950.656 bytes | `9759C65C2291A1B4D6B8CDF945151CE7925F83B179EC810C0828C71AA66CE3EF` |
+
+Manifiesto del APK (`aapt dump badging`): `package=app.soles.mobile`, `versionCode=10000`, `versionName=1.0.0`, `minSdk=26`, `targetSdk=36`, `compileSdk=36`, permiso declarado `android.permission.INTERNET` (más el permiso interno de FileProvider). Sin permisos de SMS, contactos, ubicación ni almacenamiento externo.
+
+## 7. Brechas conocidas y próximas pruebas
+
+- La UI de resolución de conflictos no existe aún; el hub no pisa datos y la app muestra el conteo, pero no permite elegir una versión.
+- La sincronización usa HTTP + token en la 1.0.0; TLS con huella fijada, QR, cifrado local y backups cifrados siguen pendientes. El hub no debe exponerse a Internet.
+- No hay benchmark de 20.000 movimientos ni prueba de estrés de varios días; la tabla de métricas es un objetivo, no un resultado.
+- En Android 10 y Android 17.2 solo se hizo smoke de arranque y primera pantalla; el flujo completo de sincronización no se repitió allí.
+- El APK es debug y está firmado con clave de desarrollo.
+- Las categorías propias se pueden crear y borrar sus movimientos desde la cuenta, pero aún no hay pantalla para renombrar o eliminar una categoría, ni presupuestos con categoría propia.
+
+## 8. Ronda «Noche serrana»: rediseño de interfaz y sincronización
+
+Después de la primera entrega, el propietario pidió conservar el logo del Inti y reestructurar todo lo demás. La ronda cerrada el 30 de diciembre de 2026 deja la app así:
+
+Las cifras de validación de esta sección son las del cierre de esa ronda (9/9 y 10 activas); la sección 9 registra el recuento actualizado tras añadir el borrado de cuentas.
+
+- **Logo Inti intacto**: `brand/soles_lockup.png`, `soles_icon.png`, `soles_wordmark.png` e `inti_hero.png` son los mismos; el icono Android y el icono de ventana no cambiaron. El Inti aparece en el lockup y como ilustración en el panel de saldo, el estado vacío y la barra lateral.
+- **Paleta Noche serrana**: fondo `#0B1020`, barra lateral `#0C1324`, superficies `#141C2E`, inputs `#1C273D`, texto marfil `#F5F3EC`, texto secundario `#9AA7BF`, acento lima `#C7F36B`, acento oscuro `#14210A`, violeta `#9B8CFF`, peligro `#FF7E8C`, aviso `#F5BE70`, bordes `#2A3652` y panel de saldo `#152635`. Se eliminan el turquesa, el rosa y las sombras duras de la ronda anterior. Detalle en [brand/identidad.md](../brand/identidad.md).
+- **Tipografía**: Sora Bold/SemiBold para titulares y cifras; Manrope Medium/SemiBold/Bold para texto y controles. En Android se usan pesos estáticos extraídos de las fuentes variables; en escritorio se embeben los TTF. Licencias OFL incluidas.
+- **Estructura sintetizada**: una cabecera compacta con logo y chip `LOCAL`; acciones principales en el encabezado o en un botón ancho; el saldo, ingresos, gastos y progreso se agrupan en una sola tarjeta; las cuentas y los movimientos van en listas con separadores discretos; Plan usa una tarjeta con barras y porcentajes; Ajustes separa respaldo, hub y una nota de seguridad más corta. Sin tarjetas apiladas ni textos de relleno.
+- **Android**: `SolesApp.kt` y `Theme.kt` se reescribieron con la nueva jerarquía y paleta. En Inicio y Plan el CTA ocupa una fila debajo del título para evitar que el título se parta; en Movimientos sigue a la derecha. Se corrigió además la pluralización («1 enviado», «1 conflicto»). Las capturas de contacto y Robolectric se regeneraron a 390 × 844 dp; la hoja [contacto.png](capturas/android/contacto.png) es 1270 × 1986.
+- **Escritorio**: `main.rs` reescribe la interfaz: barra lateral con lockup y chip, resumen oscuro con el Inti a la derecha, listas agrupadas, búsqueda estilizada, planes en tarjeta y ajustes en tres bloques. Se conserva todo el comportamiento (cuentas, movimientos, plan, hub, exportación, borrado con confirmación) y se mantiene el ejecutable release sin consola.
+- **Almacenamiento**: la app acepta `SOLES_DATA_DIR`; si no está o falla prueba `Documents\SOLES\datos`, `%LOCALAPPDATA%\SOLES`, `%APPDATA%\SOLES`, una carpeta junto al ejecutable y temporal, en ese orden. La prueba de esta ronda con una letra de unidad inexistente terminó en `Documents\SOLES\datos` y quedó capturada en [07-aviso-ruta.png](capturas/desktop/07-aviso-ruta.png). [06-primera-vez.png](capturas/desktop/06-primera-vez.png) se tomó con el ejecutable release final sin base previa.
+- **Presupuestos duplicados**: corregido el conflicto 422 al sincronizar dos datos de ejemplo; ID determinista por mes/categoría/moneda e idempotencia de creaciones idénticas. Ver la nota de la sección 5.
+
+Validación final de la ronda:
+
+- **Rust:** `cargo test --workspace` → **9/9** `soles-core` + **1/1** `soles-hub`; `cargo build --release -p soles-desktop -p soles-hub` termina correctamente.
+- **Android:** `testDebugUnitTest assembleDebug` → **10 activas OK** (3 modelos + 4 base de datos + 3 UI) y la E2E opcional omitida en la corrida sin hub; APK final reconstruido.
+- **E2E real Android 14 ↔ hub Rust:** pull `0 enviados, 14 recibidos` (cursor 14) → gasto offline S/ 24,90 → push `1 enviado, 0 recibidos` (cursor 15) → hub con 3 cuentas, 9 movimientos, 3 presupuestos y `max(seq)=15`. El escritorio abrió esa base y mostró S/ 3.818,10, Efectivo S/ 452,60 y el gasto «Comida» de S/ 24,90 del 30 de diciembre. La suite final sin variables omite la E2E JVM; la interoperabilidad de esta ronda se verificó con el flujo `adb` anterior.
+- **Capturas:** 6 nuevas de Android (Robolectric), hoja de contacto, 7 de escritorio (incluidas 06 y 07 del release final) y 7 de Android 14 real en `capturas/android-emulador/` (01–07). Android 10 y 17.2 se reabrieron con el rediseño; fueron smoke de primera pantalla en cada AVD.
+
+## 9. Ronda de borrado de cuentas
+
+El propietario pidió poder borrar cuentas, corregir errores y optimizar sin tocar lo que ya funcionaba. Se añadió el borrado en ambas plataformas:
+
+- **Qué hace:** cada cuenta de Inicio tiene **Eliminar**. En Android es un icono de papelera; en escritorio, la acción discreta «Eliminar». El diálogo muestra el nombre, advierte que se eliminarán también sus movimientos y no se puede deshacer; cancelar no cambia nada.
+- **Cascada versionada:** en una sola transacción SQLite se marcan como borrados los movimientos activos donde la cuenta es origen o destino (las transferencias desaparecen de las dos cuentas) y luego la cuenta. Cada lápida incrementa `version`, actualiza `updated_at` y registra su operación en el outbox. Repetir el borrado devuelve 0 movimientos y no añade operaciones.
+- **Sincronización:** el hub, al recibir la lápida de cuenta, aplica la cascada en la misma transacción; al recibir después las lápidas de los movimientos que ya generó, las reconoce como idénticas y no reporta conflicto. `apply_remote_changes` en Android también aplica la cascada local si solo llega la lápida de la cuenta. Las consultas excluyen cuentas borradas: saldos, flujo, movimientos, presupuestos y datos de ejemplo.
+- **Esquema 2:** Rust añade `accounts.deleted` y migra con `ALTER TABLE` si una base v1 no la tiene; Android sube `SQLiteOpenHelper` de 1 a 2 con la misma migración. Se añadió una prueba en cada lado que crea una base v1 con una cuenta y comprueba que la cuenta y su saldo se conservan tras abrirla.
+- **Correcciones internas:** el upsert remoto de una cuenta en Android ya no usa `INSERT OR REPLACE` (que podía reemplazar la fila referenciada por movimientos); actualiza por id y solo inserta si no existe. El borrado de cuenta también se bloquea si se intenta añadir después un movimiento a una cuenta eliminada. Los helpers nuevos evitan duplicar la lógica de contar y marcar movimientos.
+
+Validación final de la ronda:
+
+- **Rust:** `cargo +stable-x86_64-pc-windows-gnu test --workspace` → **12/12** `soles-core` + **1/1** `soles-hub`. Los tests nuevos cubren cascada local, cascada del hub y convergencia entre dos dispositivos, y migración v1→v2.
+- **Android:** `testDebugUnitTest assembleDebug` → **14 activas OK** (3 modelos + 7 base de datos + 4 UI); la E2E se omite en la corrida sin hub. `LedgerDatabaseTest` cubre borrado local, lápida remota repetida y migración; la prueba de UI pulsa el icono, confirma el diálogo y verifica la cascada visible.
+- **E2E JVM:** `scripts/run-e2e.ps1` volvió a pasar con el hub real: `E2E OK · cuentas en hub: ['Efectivo', 'Cuenta principal', 'Ahorros', 'Desde Android'] · movimientos: 9` (la prueba E2E vuelve a ejecutarse y no se omite).
+- **Escritorio:** build release correcto y captura real [01-inicio.png](capturas/desktop/01-inicio.png) con las acciones `Eliminar`. No se repitió el flujo `adb` en un AVD ni se capturó el diálogo modal de escritorio: las pruebas de borrado son las suites anteriores.
+- **Artefactos:** los tres binarios de `artifacts/` se reconstruyeron; tamaños y SHA-256 están en la sección 6. La sección 5 y las capturas reales del emulador corresponden al corte anterior a esta función.
+
+## 10. Ronda 1.0.0: variedad, rendimiento, cotejo y publicación
+
+Validación al cierre (30 de diciembre de 2026):
+
+- **Rust:** `cargo +stable-x86_64-pc-windows-gnu test --workspace --quiet` → **13/13** `soles-core` y **1/1** `soles-hub`. `cargo build --release -p soles-desktop -p soles-hub` termina correctamente, sin warnings. El test nuevo `custom_categories_are_stable_and_sync_to_other_devices` cubre creación, reutilización con normalización, colisión de ID entre nombre español/inglés, outbox y sync con hub y segundo dispositivo.
+- **Android:** `testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**, 16 pruebas activas (3 modelos + 8 base de datos + 5 UI) y la E2E omitida sin variables.
+- **E2E JVM:** `scripts/run-e2e.ps1` → **E2E OK** con 3 cuentas recibidas, 9 movimientos en hub y la cuenta “Desde Android”; el hub sigue usando la base canónica y sin conflictos.
+- **Capturas 1.0.0:** 01–04 y 06 de escritorio se regeneraron con el binario release; 6 capturas Android de Robolectric + contacto se regeneraron con la build final. `05-tras-sync-android.png` y `07-aviso-ruta.png` son evidencia histórica de 0.1.0, no de esta build. Las capturas reales de emulador (`android-emulador/`) y las pruebas `adb` son de la ronda 0.1.0: no se repitió el flujo real en 1.0.0.
+- **Artefactos:** los tres binarios de la tabla de la sección 6 se copiaron con nombre 1.0.0 y SHA-256 propio. La publicación en GitHub Releases se anota en [COTEJO.md](COTEJO.md).
+
+Cobertura funcional nueva:
+
+- **Categorías propias:** en Android el diálogo de movimiento incluye “Crear categoría” inline; al escribir un asunto y guardarlo, se añade al selector del mismo tipo. En escritorio se escribe el nombre en “Categoría”, se elige Gasto/Ingreso y se guarda: queda seleccionada y aparece la próxima vez. Los IDs son deterministas (`cat-custom-exp-…` / `cat-custom-inc-…`) y la categoría se sincroniza como entidad `category`.
+- **Monedas:** Android ofrece chips rápidos (PEN, USD, EUR, COP, MXN, BRL, GBP) y “Otra moneda…”; escritorio tiene combo con esas monedas y “Otra”. Se puede escribir un código ISO de tres letras. Al cambiar de moneda se limpia la categoría si no es compatible. No se convierten importes; cada moneda conserva su saldo.
+- **Diálogo de movimiento:** el título ahora es “Nuevo movimiento”, las categorías dependen de Gasto/Ingreso y la fecha/nota ya caben sin desbordar. Se corrigió el caso de cambiar de tipo conservando una categoría del tipo anterior.
+- **Rendimiento:** en escritorio `load_data` lee cuentas una vez y reutiliza el vector para `net_worth_by_currency`; el resumen filtra presupuestos por mes en SQL y Android usa `PRAGMA busy_timeout=3000`. El APK baja de 19,1 MB a 18,4 MB por eliminar fuentes sin usar. No hay benchmark de rendimiento ni promesa de una mejora cuantitativa.
+- **Versión:** Cargo workspace a 1.0.0, `APP_VERSION` derivado de Cargo en escritorio, Android `versionName=1.0.0` y `versionCode=10000`, manifiesto verificado con aapt.

@@ -1,0 +1,687 @@
+{
+  "meta": {
+    "fecha": "2026-12-30",
+    "alcance_resenas": {
+      "objetivo_pedido": "al menos unas 100 reseñas de 5, 4 y 3 estrellas",
+      "entradas_recopiladas": 44,
+      "por_app": {
+        "Gestor de gastos - finanzas": 5,
+        "Mis Gastos: Gestor de gastos": 10,
+        "Mis Finanzas: Gastos en orden": 9,
+        "Gestor de Gastos: Spendee": 20
+      },
+      "cumplido": false,
+      "limitaciones": [
+        "Las fichas públicas muestran solo unas 3 reseñas destacadas por versión",
+        "Casi ninguna mostraba las estrellas: 'estrellas' queda en null y 'tono' es mi clasificación",
+        "Se incluyen opiniones negativas y de Apple/Capterra para no perder fallas",
+        "Algunas son antiguas y pueden estar corregidas",
+        "Los conteos de quejas no son estadísticamente representativos"
+      ]
+    },
+    "nota_lectura": "Los resúmenes son paráfrasis. Las secciones de análisis, oportunidades y roadmap son propuestas mías."
+  },
+  "apps": [
+    {
+      "nombre": "Gestor de gastos - finanzas",
+      "paquete": "ru.innim.my_finance",
+      "desarrollador": "Cleaner + Antivirus + VPN company / Orange dog d.o.o. (Eslovenia)",
+      "ficha": {
+        "nota_google_play": "4.9 en tu captura y en la ficha leída hoy (otras versiones de la ficha muestran 4.8)",
+        "opiniones": "487-496 mil",
+        "descargas": "10 M+",
+        "ultima_actualizacion": "2026-12-26",
+        "monetizacion": "Anuncios. Según respuesta del desarrollador, todas las funciones son gratis y Premium solo quita publicidad",
+        "datos_segun_ficha": "Declara recopilar y COMPARTIR con terceros información personal y financiera, entre otros; cifrado en tránsito; permite pedir borrado"
+      },
+      "caracteristicas": [
+        "Registro de gastos e ingresos con saldo automático",
+        "Gráficos circulares e informes por periodo y categoría",
+        "Categorías personalizables con color e icono",
+        "Multimoneda con tipo de cambio",
+        "Recordatorios de pagos periódicos",
+        "Protección con contraseña",
+        "Exportación de operaciones"
+      ],
+      "resenas_leidas": [
+        {
+          "fecha": "2026-12-29",
+          "tono": "mixta",
+          "estrellas": null,
+          "resumen": "No encuentra cómo eliminar cuentas",
+          "fuente": "https://play.google.com/store/apps/details?id=ru.innim.my_finance&hl=es"
+        },
+        {
+          "fecha": "2026-12-23",
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Simple; pide ver todas las cuentas en la pantalla principal",
+          "fuente": "https://play.google.com/store/apps/details?id=ru.innim.my_finance&hl=es"
+        },
+        {
+          "fecha": "2026-12-17",
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Pide versión PC, combinar monedas e informe de evolución (el desarrollador respondió que multimoneda por cuenta y exportación ya existen)",
+          "fuente": "https://play.google.com/store/apps/details?id=ru.innim.my_finance&hl=es"
+        },
+        {
+          "fecha": null,
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Pide que cada cuenta muestre solo sus categorías",
+          "fuente": "https://play.google.com/store/apps/details?id=ru.innim.my_finance&hl=es"
+        },
+        {
+          "fecha": null,
+          "tono": "mixta",
+          "estrellas": null,
+          "resumen": "Usa notas por gasto; no le deja registrar céntimos (puede estar desactualizada)",
+          "fuente": "https://play.google.com/store/apps/details?id=ru.innim.my_finance&hl=es_BO"
+        }
+      ],
+      "fortalezas": [
+        "Muy fácil de usar",
+        "Gratis en lo funcional",
+        "Enorme base de usuarios"
+      ],
+      "fallas_reportadas": [
+        "Gestión de cuentas confusa (eliminar)",
+        "Sin vista conjunta de cuentas",
+        "Céntimos no admitidos (un reporte sin fecha)"
+      ],
+      "sugerencias_usuarios": [
+        "Versión de PC",
+        "Categorías por cuenta",
+        "Informe de evolución",
+        "Todas las cuentas en el inicio"
+      ]
+    },
+    {
+      "nombre": "Mis Gastos: Gestor de gastos",
+      "paquete": "com.freeman.moneymanager",
+      "desarrollador": "Horoscope365",
+      "ficha": {
+        "nota_google_play": "4.9 (otras versiones de la ficha: 4.8)",
+        "opiniones": "335-343 mil",
+        "descargas": "10 M+",
+        "ultima_actualizacion": "2026-12-27",
+        "monetizacion": "Anuncios y suscripción para funciones avanzadas",
+        "datos_segun_ficha": "Puede compartir información personal e identificadores de dispositivo; recopila datos personales y financieros; cifrado en tránsito"
+      },
+      "caracteristicas": [
+        "Registro por voz o foto de ticket con IA",
+        "Asistente de IA para consultar gastos",
+        "Presupuestos e informes gráficos",
+        "Categorías con plantillas o propias",
+        "Cuentas, transferencias y recordatorios",
+        "Libro de caja compartido",
+        "Calendario",
+        "Widgets",
+        "Importar y exportar"
+      ],
+      "resenas_leidas": [
+        {
+          "fecha": "2026-12-22",
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Destaca calendario y libro compartido en la versión gratis",
+          "fuente": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&hl=es"
+        },
+        {
+          "fecha": "2026-12-17",
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Pide apartado de ahorro y perfiles para varias fuentes de ingreso",
+          "fuente": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&hl=es"
+        },
+        {
+          "fecha": "2026-12-06",
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Le gusta personalizar categorías, notas y ver el saldo",
+          "fuente": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&hl=es"
+        },
+        {
+          "fecha": null,
+          "tono": "mixta (4 estrellas)",
+          "estrellas": 4,
+          "resumen": "Pide ahorro, notas y total por cuenta en la pantalla principal; poco intuitiva para novatos",
+          "fuente": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&hl=es"
+        },
+        {
+          "fecha": null,
+          "tono": "mixta",
+          "estrellas": null,
+          "resumen": "La considera excelente pero con demasiada publicidad",
+          "fuente": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&hl=es"
+        },
+        {
+          "fecha": null,
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Valora widgets, interfaz limpia y publicidad moderada (opinión opuesta a la anterior)",
+          "fuente": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&hl=es"
+        },
+        {
+          "fecha": null,
+          "tono": "negativa (versión en inglés, ficha antigua)",
+          "estrellas": null,
+          "resumen": "Tras rediseño ya no distingue bien ingresos de gastos y no importa datos antiguos",
+          "fuente": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&gl=US"
+        },
+        {
+          "fecha": null,
+          "tono": "mixta (ficha antigua)",
+          "estrellas": null,
+          "resumen": "Pide importar respaldos antiguos y multimoneda",
+          "fuente": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&gl=US"
+        },
+        {
+          "fecha": null,
+          "tono": "positiva (ficha antigua)",
+          "estrellas": null,
+          "resumen": "Tarda en abrir",
+          "fuente": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&hl=es_MX&gl=US"
+        },
+        {
+          "fecha": null,
+          "tono": "positiva (ficha antigua)",
+          "estrellas": null,
+          "resumen": "No arrastra el saldo del mes anterior",
+          "fuente": "https://play.google.com/store/apps/details?id=com.freeman.moneymanager&hl=es_MX&gl=US"
+        }
+      ],
+      "fortalezas": [
+        "La más completa en captura rápida (voz, ticket, widgets)",
+        "Gastos compartidos",
+        "Interfaz limpia"
+      ],
+      "fallas_reportadas": [
+        "Publicidad excesiva (opiniones divididas)",
+        "Saldo no se arrastra entre meses",
+        "Total por cuenta poco claro",
+        "Arranque lento",
+        "Importación de datos antiguos"
+      ],
+      "sugerencias_usuarios": [
+        "Metas de ahorro",
+        "Perfiles por fuente de ingreso",
+        "Total por cuenta",
+        "Multimoneda"
+      ]
+    },
+    {
+      "nombre": "Mis Finanzas: Gastos en orden",
+      "paquete": "cicero.minhasfinancas",
+      "desarrollador": "Nimtech TI (Brasil)",
+      "ficha": {
+        "nota_google_play": "4.6 en tu captura; la ficha leída hoy indica 4.8",
+        "opiniones": "121 mil",
+        "descargas": "1 M+",
+        "ultima_actualizacion": "2026-12-19",
+        "monetizacion": "Anuncios y compras dentro de la app (Premium)",
+        "datos_segun_ficha": "El desarrollador declara no recopilar ni compartir datos (conviene contrastarlo, porque la app muestra anuncios)"
+      },
+      "caracteristicas": [
+        "Gastos fijos, variables y en cuotas",
+        "Tarjetas de crédito con estados de cuenta",
+        "Presupuestos, ahorros y estadísticas",
+        "Exportar Excel, PDF, CSV, HTML; importar OFX/CSV",
+        "Transferencias y adjuntos",
+        "Avisos de vencimiento, calendario",
+        "PIN y biometría",
+        "Calculadora de inversiones y préstamos",
+        "Importa notificaciones bancarias (sin sincronización bancaria)"
+      ],
+      "resenas_leidas": [
+        {
+          "fecha": "2026-12-29",
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Cubre tarjetas y deudas; menciona conexión con ChatGPT",
+          "fuente": "https://play.google.com/store/apps/details?id=cicero.minhasfinancas&hl=es"
+        },
+        {
+          "fecha": "2026-11-24",
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Pide tarjetas bimonetarias, cuenta en dólares y cambio de divisas",
+          "fuente": "https://play.google.com/store/apps/details?id=cicero.minhasfinancas&hl=es"
+        },
+        {
+          "fecha": "2021-11-14",
+          "tono": "mixta",
+          "estrellas": null,
+          "resumen": "Al cambiar el mes de una compra en cuotas se duplican; pide etiquetas, beneficiarios, préstamos e informe de pendientes",
+          "fuente": "https://play.google.com/store/apps/details?id=cicero.minhasfinancas&hl=es"
+        },
+        {
+          "fecha": null,
+          "tono": "mixta",
+          "estrellas": null,
+          "resumen": "Al cambiar una fecha las demás no se actualizan",
+          "fuente": "https://play.google.com/store/apps/details?id=cicero.minhasfinancas&hl=es_AR"
+        },
+        {
+          "fecha": null,
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Tras una actualización se bloquea y no abre",
+          "fuente": "https://play.google.com/store/apps/details?id=cicero.minhasfinancas&hl=es_AR"
+        },
+        {
+          "fecha": null,
+          "tono": "mixta (Premium)",
+          "estrellas": null,
+          "resumen": "Partes en portugués con la app en español",
+          "fuente": "https://play.google.com/store/apps/details?id=cicero.minhasfinancas&hl=es_CO&gl=US"
+        },
+        {
+          "fecha": null,
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Pide mejor modo oscuro para AMOLED",
+          "fuente": "https://play.google.com/store/apps/details?id=cicero.minhasfinancas&hl=es"
+        },
+        {
+          "fecha": null,
+          "tono": "mixta",
+          "estrellas": null,
+          "resumen": "Términos confusos (como 'extracto') y parte de tarjetas mejorable",
+          "fuente": "https://play.google.com/store/apps/details?id=cicero.minhasfinancas&hl=es"
+        },
+        {
+          "fecha": null,
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Cuestiona cómo se trata el saldo al cierre del mes",
+          "fuente": "https://play.google.com/store/apps/details?id=cicero.minhasfinancas&hl=es"
+        }
+      ],
+      "fortalezas": [
+        "La más potente en tarjetas, cuotas y reportes",
+        "Muchos formatos de exportación"
+      ],
+      "fallas_reportadas": [
+        "Cuotas duplicadas al editar fechas (reporte de 2021)",
+        "Fechas que no se actualizan juntas",
+        "Cierres tras actualizar",
+        "Traducción incompleta",
+        "Terminología confusa"
+      ],
+      "sugerencias_usuarios": [
+        "Etiquetas",
+        "Beneficiarios",
+        "Informe de pendientes",
+        "Bimoneda",
+        "Modo oscuro AMOLED"
+      ]
+    },
+    {
+      "nombre": "Gestor de Gastos: Spendee",
+      "paquete": "com.cleevio.spendee",
+      "desarrollador": "SPENDEE a.s. (República Checa)",
+      "ficha": {
+        "nota_google_play": "4.5 en tu captura; las fichas leídas muestran entre 4.0 y 4.5 según versión/región",
+        "app_store_eeuu": "4.6 (6.3 mil)",
+        "trustpilot": "2.7 (16 opiniones)",
+        "opiniones": "63-65 mil",
+        "descargas": "1 M+",
+        "ultima_actualizacion": "2026-12-21",
+        "monetizacion": "Suscripción (Plus/Premium); la sincronización bancaria es de pago",
+        "datos_segun_ficha": "Declara no compartir con terceros; puede recopilar datos personales y financieros; cifrado en tránsito"
+      },
+      "caracteristicas": [
+        "Sincronización bancaria",
+        "Billeteras compartidas",
+        "Presupuestos",
+        "Multimoneda",
+        "Etiquetas",
+        "Gastos programados",
+        "Versión web",
+        "Modo oscuro",
+        "Billeteras cripto"
+      ],
+      "resenas_leidas": [
+        {
+          "fecha": "2026-12-28",
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "La interfaz mejoró, sobre todo el resumen",
+          "fuente": "https://play.google.com/store/apps/details?id=com.cleevio.spendee&hl=es-419"
+        },
+        {
+          "fecha": "2026-11-28",
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Menos presupuestos que antes y BBVA México no conecta (desarrollador lo reconoce)",
+          "fuente": "https://play.google.com/store/apps/details?id=com.cleevio.spendee&hl=es-419"
+        },
+        {
+          "fecha": "2026-10-30",
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "No sincroniza web-app y convierte pesos argentinos a dólares",
+          "fuente": "https://play.google.com/store/apps/details?id=com.cleevio.spendee&hl=es-419"
+        },
+        {
+          "fecha": null,
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Rediseño lento y confuso",
+          "fuente": "https://play.google.com/store/apps/details/Budget_App_Tracker_Spendee?id=com.cleevio.spendee&hl=es"
+        },
+        {
+          "fecha": "2024",
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Categorías duplicadas y pendientes; etiquetas solo en web; sin widget",
+          "fuente": "https://play.google.com/store/apps/details?id=com.cleevio.spendee&hl=es_BO"
+        },
+        {
+          "fecha": null,
+          "tono": "mixta",
+          "estrellas": null,
+          "resumen": "El presupuesto da error y se descarta",
+          "fuente": "https://play.google.com/store/apps/details?id=com.cleevio.spendee&hl=es_NI"
+        },
+        {
+          "fecha": null,
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Pide vincular más bancos",
+          "fuente": "https://play.google.com/store/apps/details?id=com.cleevio.spendee&hl=es_BO"
+        },
+        {
+          "fecha": "08-24 (año no visible)",
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Diseño nuevo lento; inicio recargado",
+          "fuente": "https://apps.apple.com/us/app/expense-budget-app-spendee/id635861140?see-all=reviews&platform=iphone"
+        },
+        {
+          "fecha": "09-01 (año no visible)",
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Teclado numérico no responde; sin ayuda de IA para categorizar",
+          "fuente": "https://apps.apple.com/us/app/expense-budget-app-spendee/id635861140?see-all=reviews&platform=iphone"
+        },
+        {
+          "fecha": "08-05 (año no visible)",
+          "tono": "mixta",
+          "estrellas": null,
+          "resumen": "Interfaz abrumadora",
+          "fuente": "https://apps.apple.com/us/app/expense-budget-app-spendee/id635861140?see-all=reviews&platform=iphone"
+        },
+        {
+          "fecha": "11-23 (año no visible)",
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Pide compartir en modo solo lectura",
+          "fuente": "https://apps.apple.com/us/app/expense-budget-app-spendee/id635861140?see-all=reviews&platform=iphone"
+        },
+        {
+          "fecha": "12-04 (año no visible)",
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Banco no sincroniza tras la primera vez; cierres",
+          "fuente": "https://apps.apple.com/us/app/expense-budget-app-spendee/id635861140?see-all=reviews&platform=iphone"
+        },
+        {
+          "fecha": "08-27 (año no visible)",
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Hay que reiniciar para añadir gastos",
+          "fuente": "https://apps.apple.com/us/app/expense-budget-app-spendee/id635861140?see-all=reviews&platform=iphone"
+        },
+        {
+          "fecha": "09-13 (año no visible)",
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Fechas ilegibles, lista que salta, sin botón guardar, lag",
+          "fuente": "https://apps.apple.com/us/app/expense-budget-app-spendee/id635861140?see-all=reviews&platform=iphone"
+        },
+        {
+          "fecha": "09-02 (año no visible)",
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Añadir y revisar gastos es tedioso",
+          "fuente": "https://apps.apple.com/us/app/expense-budget-app-spendee/id635861140?see-all=reviews&platform=iphone"
+        },
+        {
+          "fecha": "09-24 (año no visible)",
+          "tono": "negativa",
+          "estrellas": null,
+          "resumen": "Se congela y luego no abre",
+          "fuente": "https://apps.apple.com/us/app/expense-budget-app-spendee/id635861140?see-all=reviews&platform=iphone"
+        },
+        {
+          "fecha": "2022-04-08",
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Billeteras bloqueadas tras pago; moneda predeterminada se revierte",
+          "fuente": "https://apps.apple.com/us/app/expense-budget-app-spendee/id635861140?see-all=reviews&platform=iphone"
+        },
+        {
+          "fecha": "2024-11-01",
+          "tono": "mixta",
+          "estrellas": null,
+          "resumen": "Sincronización bancaria falla y cierra sesión",
+          "fuente": "https://www.capterra.com/p/238829/Spendee/reviews/"
+        },
+        {
+          "fecha": null,
+          "tono": "mixta",
+          "estrellas": null,
+          "resumen": "No conecta con su banco (KB); errores tras nuevas conexiones",
+          "fuente": "https://www.capterra.com/p/238829/Spendee/reviews/"
+        },
+        {
+          "fecha": null,
+          "tono": "positiva",
+          "estrellas": null,
+          "resumen": "Quiere filtrar quién gastó cuánto en billetera compartida",
+          "fuente": "https://www.capterra.com/p/238829/Spendee/reviews/"
+        }
+      ],
+      "fortalezas": [
+        "Diseño visual",
+        "Compartir en pareja/familia",
+        "Multiplataforma con web"
+      ],
+      "fallas_reportadas": [
+        "Sincronización bancaria poco fiable (queja más repetida)",
+        "Rediseño: lentitud, confusión y cierres",
+        "Errores de moneda",
+        "Presupuestos con errores o recortados"
+      ],
+      "sugerencias_usuarios": [
+        "Recuperar diseño anterior o personalizar inicio",
+        "Más bancos",
+        "Widget",
+        "Vista de solo lectura",
+        "Filtro por persona"
+      ]
+    }
+  ],
+  "comparativa": {
+    "registro_rapido_IA": [
+      "Mis Gastos"
+    ],
+    "tarjetas_y_cuotas": [
+      "Mis Finanzas"
+    ],
+    "sincronizacion_bancaria": [
+      "Spendee (de pago, inestable)"
+    ],
+    "compartido": [
+      "Mis Gastos",
+      "Spendee"
+    ],
+    "simplicidad": [
+      "Gestor de gastos",
+      "Mis Gastos"
+    ]
+  },
+  "codigo_abierto": [
+    {
+      "nombre": "Cashew",
+      "repo": "https://github.com/jameskokoska/Cashew",
+      "licencia": "GPL-3.0",
+      "tecnologia": "Flutter",
+      "estrellas_github": 4930,
+      "ultimo_commit": "2026-03-09",
+      "por_que_interesa": "Presupuestos, metas, préstamos, web y Android; la referencia visual"
+    },
+    {
+      "nombre": "My Expenses",
+      "repo": "https://github.com/mtotschnig/MyExpenses",
+      "licencia": "GPL-3.0",
+      "tecnologia": "Android",
+      "estrellas_github": 1220,
+      "ultimo_commit": "2026-12-28",
+      "por_que_interesa": "Madura y muy activa; tiene versión de pago en Play"
+    },
+    {
+      "nombre": "Expense Manager (NVN Labs)",
+      "repo": "https://github.com/nkuppan/expensemanager",
+      "licencia": "Apache 2.0",
+      "tecnologia": "Kotlin + Jetpack Compose",
+      "ultima_actividad": "2026-12-08",
+      "por_que_interesa": "Sin anuncios; licencia permisiva, buena base para derivar"
+    },
+    {
+      "nombre": "Ivy Wallet",
+      "repo": "https://github.com/Ivy-Apps/ivy-wallet",
+      "licencia": "GPL-3.0",
+      "tecnologia": "Kotlin + Compose",
+      "estrellas_github": 3195,
+      "estado": "ARCHIVADO, sin mantenimiento desde 2024-11",
+      "por_que_interesa": "Buen diseño para estudiar; no conviene depender de ella"
+    },
+    {
+      "nombre": "Money Manager Ex (Android)",
+      "repo": "https://github.com/moneymanagerex/android-money-manager-ex",
+      "licencia": "GPL-2.0",
+      "tecnologia": "Java",
+      "estrellas_github": 729,
+      "estado": "Activa",
+      "por_que_interesa": "Complemento de un programa de escritorio; sincroniza con tu nube"
+    },
+    {
+      "nombre": "BeeCount",
+      "repo": null,
+      "licencia": "No verificada",
+      "tecnologia": "Dart",
+      "estrellas_github": "3.2k",
+      "estado": "Activa",
+      "por_que_interesa": "Sincronización autoalojable",
+      "fuente": "https://opensourceandroid.dev/finance"
+    },
+    {
+      "nombre": "Leftovers",
+      "repo": null,
+      "licencia": "No verificada",
+      "tecnologia": "Kotlin",
+      "estrellas_github": 64,
+      "estado": "Activa",
+      "por_que_interesa": "Muestra cuánto puedes gastar hoy; sugiere gastos desde SMS bancarios",
+      "fuente": "https://opensourceandroid.dev/finance"
+    }
+  ],
+  "nota_licencias": "Si publicas una app derivada de código GPL, debes publicar también tu código bajo GPL. Apache 2.0 permite más libertad conservando avisos.",
+  "analisis_situacional": {
+    "contexto": "Categoría saturada y con notas altas en tres de las cuatro apps. Competir solo con 'registrar gastos y ver un gráfico' no diferencia.",
+    "foda_para_una_app_nueva": {
+      "fortalezas_posibles": [
+        "Sin anuncios",
+        "Local y privada",
+        "Enfoque en Perú (soles, Yape, Plin)"
+      ],
+      "oportunidades": [
+        "Frustración con sincronización y rediseños en Spendee",
+        "Ivy Wallet quedó sin mantenimiento",
+        "Dos apps declaran compartir datos con terceros",
+        "Varias peticiones de ahorro, cuentas y bimoneda"
+      ],
+      "debilidades": [
+        "Sin marca ni reseñas",
+        "Un solo desarrollador frente a equipos",
+        "La sincronización bancaria es costosa de mantener"
+      ],
+      "amenazas": [
+        "Competidores gratis con millones de descargas",
+        "IA ya incorporada por rivales",
+        "Políticas de Google Play sobre lectura de SMS y notificaciones"
+      ]
+    }
+  },
+  "oportunidades_de_mejora": [
+    {
+      "prioridad": 1,
+      "idea": "Registro en 2 toques con widget y teclado fiable",
+      "problema": "Lentitud y entrada tediosa",
+      "esfuerzo": "medio"
+    },
+    {
+      "prioridad": 1,
+      "idea": "Cuentas claras: total por cuenta y global, borrar/archivar, saldo que pasa al mes siguiente",
+      "problema": "Quejas en Mis Gastos y Gestor",
+      "esfuerzo": "bajo"
+    },
+    {
+      "prioridad": 1,
+      "idea": "Sin conexión, con respaldo e importación/exportación CSV gratis",
+      "problema": "Miedo a perder datos y privacidad",
+      "esfuerzo": "bajo"
+    },
+    {
+      "prioridad": 2,
+      "idea": "Metas de ahorro",
+      "problema": "Pedido repetido",
+      "esfuerzo": "bajo"
+    },
+    {
+      "prioridad": 2,
+      "idea": "Cuotas editables en bloque con vista previa",
+      "problema": "Duplicados en Mis Finanzas",
+      "esfuerzo": "medio"
+    },
+    {
+      "prioridad": 2,
+      "idea": "Soles y dólares sin conversiones automáticas no pedidas",
+      "problema": "Errores de moneda",
+      "esfuerzo": "medio"
+    },
+    {
+      "prioridad": 3,
+      "idea": "Sugerir gastos desde notificaciones de Yape/Plin/bancos, con confirmación",
+      "problema": "Registro manual sin depender de APIs bancarias; validar antes viabilidad y políticas",
+      "esfuerzo": "alto"
+    },
+    {
+      "prioridad": 3,
+      "idea": "Gastos compartidos con filtro por persona y solo lectura",
+      "problema": "Pedidos en Spendee",
+      "esfuerzo": "alto"
+    }
+  ],
+  "roadmap_sugerido": {
+    "v1": [
+      "Cuentas, categorías, registro rápido",
+      "Saldo arrastrado",
+      "CSV y respaldo local"
+    ],
+    "v2": [
+      "Presupuestos, metas, recurrentes y cuotas",
+      "Widget"
+    ],
+    "v3": [
+      "Notificaciones de billeteras",
+      "Compartido",
+      "IA opcional"
+    ]
+  },
+  "siguiente_paso_para_completar_resenas": "Para llegar a 100+ por app, extraer reseñas filtradas por estrellas con la librería google-play-scraper desde tu PC y luego clasificarlas."
+}
