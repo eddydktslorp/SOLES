@@ -26,7 +26,7 @@ Puedes enviar un pull request pequeño y enfocado, documentar un flujo o probar 
 
 ## Apoyo económico
 
-El apoyo es voluntario y nunca bloquea funciones: puedes usar [Ko-fi](https://ko-fi.com/eddydktslorp) o el QR y número que aparecen en Ajustes. La mejor ayuda sigue siendo usar SOLES, reportar errores con pasos claros, mejorar la documentación y compartir el proyecto con quien pueda beneficiarse.
+El apoyo es voluntario y nunca bloquea funciones: puedes usar [Ko-fi](https://ko-fi.com/eddydktslorp) o el QR que aparece en Ajustes. En Android, el botón **Abrir QR en Yape** abre la imagen en la app; en escritorio, la muestra en el visor predeterminado. La mejor ayuda sigue siendo usar SOLES, reportar errores con pasos claros, mejorar la documentación y compartir el proyecto con quien pueda beneficiarse.
 
 ## Nota sobre soporte
 

@@ -1,8 +1,10 @@
 package app.soles.mobile.ui
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -138,6 +140,43 @@ class ScreenshotSmokeTest {
         val mascotas = db.listCategories().first { it.name == "Mascotas" }
         assertEquals("expense", mascotas.kind)
         assertTrue(db.listTransactions().any { it.transaction.categoryId == mascotas.id && it.transaction.amountMinor == 1250L })
+    }
+
+    @Test
+    fun supportCardShowsQrAndYapeButtonWithoutTransferNumber() {
+        val db = seededDatabase()
+        compose.setContent { SolesTheme { SolesApp(db) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Ajustes").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Ko-fi · eddydktslorp").performScrollTo().assertExists()
+        compose.onNodeWithText("Abrir QR en Yape").assertExists()
+        compose.onNodeWithContentDescription("Código QR de apoyo").assertExists()
+        compose.onNodeWithText("Número para transferencia").assertDoesNotExist()
+        capture("06-apoyo")
+    }
+
+    @Test
+    fun supportQrPreparesPngAndTargetsYapeIntent() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = supportQrFile(context)
+        val bytes = file.readBytes()
+        assertTrue(bytes.size > 10_000)
+        assertEquals(0x89.toByte(), bytes[0])
+        assertEquals('P'.code.toByte(), bytes[1])
+        assertEquals('N'.code.toByte(), bytes[2])
+        assertEquals('G'.code.toByte(), bytes[3])
+
+        val uri = Uri.parse("content://${context.packageName}.files/exports/apoyo/${file.name}")
+        val intent = buildSupportQrShareIntent(context, uri)
+        assertEquals(Intent.ACTION_SEND, intent.action)
+        assertEquals("image/png", intent.type)
+        assertEquals(YAPE_PACKAGE, intent.`package`)
+        assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        @Suppress("DEPRECATION")
+        val shared = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        assertEquals(uri, shared)
+        assertEquals(uri, intent.clipData?.getItemAt(0)?.uri)
     }
 
     private fun capture(name: String) {

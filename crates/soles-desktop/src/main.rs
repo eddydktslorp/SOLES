@@ -1286,6 +1286,7 @@ impl SolesApp {
             self.toggle_hub();
         }
 
+        let mut support_error: Option<String> = None;
         ui.add_space(14.0);
         card_frame().show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -1296,9 +1297,10 @@ impl SolesApp {
                 ui.add(Image::new(&self.apoyo_qr).fit_to_exact_size(vec2(116.0, 116.0)));
                 ui.add_space(12.0);
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("Número para transferencia").font(body(11.0)).color(MUTED));
-                    ui.label(RichText::new(settings_links::SUPPORT_NUMBER).font(display_medium(24.0)).color(INK));
-                    ui.add_space(4.0);
+                    if secondary_button(ui, "Abrir imagen del QR").clicked() {
+                        support_error = settings_links::open_support_qr().err();
+                    }
+                    ui.add_space(8.0);
                     ui.hyperlink_to(
                         RichText::new("Ko-fi · eddydktslorp").font(body_semibold(13.0)).color(ACCENT),
                         settings_links::SUPPORT_URL,
@@ -1306,6 +1308,9 @@ impl SolesApp {
                 });
             });
         });
+        if let Some(error) = support_error {
+            self.notify(error, true);
+        }
 
         ui.add_space(18.0);
         ui.horizontal_wrapped(|ui| {

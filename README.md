@@ -46,7 +46,7 @@ La lista completa, con lo que falta, está en [docs/FUNCIONALIDADES.md](docs/FUN
 
 La ronda 1.0.0 añadió el icono del Inti en el APK y en el EXE, la comprobación de **GitHub Releases** desde Ajustes y las vías de apoyo Ko-fi y QR. El actualizador de Android abre el APK oficial en el navegador; el de escritorio descarga el EXE, lo sustituye y se reinicia. La licencia es **PolyForm Noncommercial 1.0.0**.
 
-En esta ronda no se repitió el flujo real en un emulador. La validación fue Rust (13 pruebas de núcleo y 1 del hub), JVM/Robolectric (16 activas), builds reales y comprobación de los metadatos e iconos del APK/EXE. El detalle y los hashes están en [docs/PRUEBAS.md](docs/PRUEBAS.md); el cotejo de los 13 criterios, en [docs/COTEJO.md](docs/COTEJO.md). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+En esta ronda no se repitió el flujo real en un emulador. La validación fue Rust (13 pruebas de núcleo y 1 del hub), JVM/Robolectric (18 activas), builds reales y comprobación de los metadatos e iconos del APK/EXE. El detalle y los hashes están en [docs/PRUEBAS.md](docs/PRUEBAS.md); el cotejo de los 13 criterios, en [docs/COTEJO.md](docs/COTEJO.md). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Cómo está hecho
 
@@ -145,6 +145,8 @@ SOLES es gratis y sin anuncios. Si te sirve, puedes apoyar el proyecto de forma 
 - Ko-fi: [ko-fi.com/eddydktslorp](https://ko-fi.com/eddydktslorp)
 - Cómo apoyar y reportar problemas: [SUPPORT.md](SUPPORT.md)
 
-QR de transferencia (el número de apoyo aparece también en **Ajustes**):
+QR de apoyo. En Android, el botón **Abrir QR en Yape** de Ajustes abre la imagen en Yape; en Windows, abre el PNG en el visor predeterminado:
 
-<img src="brand/apoyo_qr.png" alt="Código QR de apoyo" width="260">
+<a href="brand/apoyo_qr.png"><img src="brand/apoyo_qr.png" alt="Código QR de apoyo" width="260"></a>
+
+[Abrir imagen del QR](brand/apoyo_qr.png)

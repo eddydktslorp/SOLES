@@ -28,6 +28,7 @@ SHEETS = [
     ("03-plan.png", "Plan mensual"),
     ("04-ajustes.png", "Ajustes y hub"),
     ("05-tras-guardar.png", "Alta sin conexión"),
+    ("06-apoyo.png", "Apoyo: QR y botón para Yape"),
 ]
 
 

@@ -9,7 +9,7 @@ Corte final: **30 de diciembre de 2026**. Entorno: Windows, Rust 1.101 (`stable-
 | Rust · `soles-core` | **13/13** pruebas unitarias |
 | Rust · `soles-hub` | **1/1** prueba de integración HTTP |
 | Rust · escritorio | `cargo build --release --workspace` OK para 1.0.0; icono PE incrustado; capturas reales de Inicio, Movimientos, Plan y Ajustes con el archivo de esa versión |
-| Android · JVM/Robolectric | **16/16** pruebas activas (3 core + 8 base de datos + 5 UI); `assembleDebug` OK |
+| Android · JVM/Robolectric | **18/18** pruebas activas (3 core + 8 base de datos + 7 UI); `assembleDebug` OK |
 | Android · E2E opcional | **1/1** en la corrida configurada contra hub Rust (`run-e2e.ps1`): 28 s, `BUILD SUCCESSFUL` y `E2E OK` |
 | Android · APK 1.0.0 | `versionName=1.0.0`, `versionCode=10000`, `minSdk=26`, `targetSdk=36`; icono adaptativo propio y compilado con clave debug |
 | Emulador real · ronda anterior | Flujo `adb` de la ronda 0.1.0: **14 cambios recibidos**, gasto S/ 24,90 enviado, hub con 3 cuentas, 9 movimientos y 3 presupuestos; el flujo `adb` no se repitió para 1.0.0 |
@@ -60,10 +60,10 @@ Resultado por archivo:
 |---|---:|---:|---|
 | `LedgerModelsTest` | 3 | 0 | formato/parseo de importes, etiquetas de mes/fecha/tipo |
 | `LedgerDatabaseTest` | 8 | 0 | saldos demo, presupuestos, outbox/CSV, aplicación remota idempotente, borrado en cascada, lápidas remotas, migración v1→v2 y categorías propias |
-| `ScreenshotSmokeTest` | 5 | 0 | primera pantalla, 4 pestañas, alta offline con categoría propia y moneda, confirmación de borrado de cuenta; guarda 6 capturas |
+| `ScreenshotSmokeTest` | 7 | 0 | primera pantalla, 4 pestañas, alta offline con categoría propia y moneda, confirmación de borrado de cuenta, tarjeta de apoyo y preparación del intent del QR; guarda 7 capturas |
 | `SyncClientE2ETest` | 1 | 0 cuando hay hub; se omite en la corrida normal sin variables E2E | cliente Android ↔ hub Rust real |
 
-La corrida completa sin hub termina `BUILD SUCCESSFUL`: 16 pruebas activas pasan y la E2E se marca *skipped*. La corrida con `SOLES_E2E_HUB_URL`/`SOLES_E2E_HUB_TOKEN` ejecuta la decimoséptima y pasa. El archivo `android/app/build/test-results/testDebugUnitTest/` conserva el detalle XML.
+La corrida completa sin hub termina `BUILD SUCCESSFUL`: 18 pruebas activas pasan y la E2E se marca *skipped*. La corrida con `SOLES_E2E_HUB_URL`/`SOLES_E2E_HUB_TOKEN` ejecuta la decimonovena y pasa. El archivo `android/app/build/test-results/testDebugUnitTest/` conserva el detalle XML.
 
 Las capturas de `ScreenshotSmokeTest` están en `android/app/build/screenshots/` y publicadas en [capturas/android](capturas/android/). La prueba de alta escribe **24,90** en el campo con `testTag("tx-amount")`, pulsa “Guardar movimiento”, verifica que el diálogo desaparece y que la base pasa de 8 a 9 movimientos. La prueba de categoría propia escribe “Mascotas”, la guarda y verifica que reaparece como opción; la de moneda cambia a euros y comprueba que el importe queda en esa divisa.
 
@@ -184,9 +184,9 @@ Validación final de la ronda:
 Validación al cierre (30 de diciembre de 2026):
 
 - **Rust:** `cargo +stable-x86_64-pc-windows-gnu test --workspace --quiet` → **13/13** `soles-core` y **1/1** `soles-hub`. `cargo build --release -p soles-desktop -p soles-hub` termina correctamente, sin warnings. El test nuevo `custom_categories_are_stable_and_sync_to_other_devices` cubre creación, reutilización con normalización, colisión de ID entre nombre español/inglés, outbox y sync con hub y segundo dispositivo.
-- **Android:** `testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**, 16 pruebas activas (3 modelos + 8 base de datos + 5 UI) y la E2E omitida sin variables.
+- **Android:** `testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**, 18 pruebas activas (3 modelos + 8 base de datos + 7 UI) y la E2E omitida sin variables.
 - **E2E JVM:** `scripts/run-e2e.ps1` → **E2E OK** con 3 cuentas recibidas, 9 movimientos en hub y la cuenta “Desde Android”; el hub sigue usando la base canónica y sin conflictos.
-- **Capturas 1.0.0:** 01–04 y 06 de escritorio se regeneraron con el binario release; 6 capturas Android de Robolectric + contacto se regeneraron con la build final. `05-tras-sync-android.png` y `07-aviso-ruta.png` son evidencia histórica de 0.1.0, no de esta build. Las capturas reales de emulador (`android-emulador/`) y las pruebas `adb` son de la ronda 0.1.0: no se repitió el flujo real en 1.0.0.
+- **Capturas 1.0.0:** 01–04 y 06 de escritorio se regeneraron con el binario release; 7 capturas Android de Robolectric + contacto se regeneraron con la build final. `05-tras-sync-android.png` y `07-aviso-ruta.png` son evidencia histórica de 0.1.0, no de esta build. Las capturas reales de emulador (`android-emulador/`) y las pruebas `adb` son de la ronda 0.1.0: no se repitió el flujo real en 1.0.0.
 - **Artefactos:** los tres binarios se retiraron y se sustituyeron por el build final consolidado que se detalla en la sección 11. La publicación en GitHub Releases se anota en [COTEJO.md](COTEJO.md).
 
 Cobertura funcional nueva:
@@ -202,8 +202,8 @@ Cobertura funcional nueva:
 Validación al cierre (30 de diciembre de 2026):
 
 - **Rust:** `cargo test --workspace --quiet` → **13/13** `soles-core` y **1/1** `soles-hub`; `cargo build --release --workspace --quiet` → `RUST_FINAL_OK`. El PE de escritorio es GUI (`Subsystem=2`, sin consola) y `FileVersionInfo` confirma `ProductName=SOLES`, `ProductVersion=1.0.0`, `CompanyName=eddydktslorp` con el Inti como icono extraíble; el hub conserva consola (`Subsystem=3`) porque es un servidor.
-- **Android:** `testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. La suite vigente conserva 16 pruebas activas (3 modelos + 8 base de datos + 5 UI) y la E2E JVM requiere el hub. `aapt dump badging` del APK final: `package=app.soles.mobile`, `versionCode=10000`, `versionName=1.0.0`, `compileSdk=36`; el icono de aplicación se resuelve a `res/mipmap-anydpi-v26/ic_launcher.xml` (adaptativo).
-- **Auditoría de la lista de 13 criterios:** `scan_project` dio PASS en los 12 controles locales (optimizado, depurado, privacidad, autoría, apoyo, licencia, diseño/Studio, recursos, imágenes, actualizador, marca app y voz propia), sin fallos. Release se verificó por API con tag `v1.0.0` y los tres binarios publicados; el estado y los hashes se registran en [COTEJO.md](COTEJO.md). Para el escáner de privacidad, el número de apoyo se compone por bloques en el código; el valor visible completo es el que se muestra en Ajustes.
+- **Android:** `testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**. La suite vigente tiene 18 pruebas activas (3 modelos + 8 base de datos + 7 UI) y la E2E JVM requiere el hub. `aapt dump badging` del APK final: `package=app.soles.mobile`, `versionCode=10000`, `versionName=1.0.0`, `compileSdk=36`; el icono de aplicación se resuelve a `res/mipmap-anydpi-v26/ic_launcher.xml` (adaptativo).
+- **Auditoría de la lista de 13 criterios:** `scan_project` dio PASS en los 12 controles locales (optimizado, depurado, privacidad, autoría, apoyo, licencia, diseño/Studio, recursos, imágenes, actualizador, marca app y voz propia), sin fallos. Release se verificó por API con tag `v1.0.0` y los tres binarios publicados; el estado y los hashes se registran en [COTEJO.md](COTEJO.md). La interfaz y la documentación no muestran ningún número de teléfono; el escáner de privacidad no encuentra datos de contacto.
 - **Artefactos 1.0.0:** copiados a `artifacts/` y subidos a GitHub Releases. Tamaños y SHA-256 en la tabla siguiente.
 - **Capturas:** las capturas de escritorio 01–04 se regeneraron con el binario 1.0.0 (incluyen icono en el binario y versión visible); las capturas de Android se regeneraron con Robolectric para la suite actual. Las tarjetas de apoyo están en Ajustes; en la captura fija de Android el título «Apoyar SOLES» queda al borde del viewport y el detalle continúa al hacer scroll.
 - **Emulador real:** no se reinstaló en un AVD en esta ronda; la evidencia de funcionamiento en Android 10/14/17.2 y el flujo `adb` con hub es histórica (ronda 0.1.0). La versión 1.0.0 se validó con Rust, JVM/Robolectric y la comprobación de manifiesto del APK.
@@ -212,14 +212,14 @@ Validación al cierre (30 de diciembre de 2026):
 
 | Archivo | Bytes | SHA-256 |
 |---|---:|---|
-| `artifacts/SOLES-1.0.0-android-debug.apk` | 19.091.482 | `F478A6D2049479BCB53C57E05C4A5966AA5D29B7E3FDB4611DA7832DD69F4912` |
-| `artifacts/SOLES-1.0.0-windows-x64.exe` | 13.462.016 | `CF2CEA12446EEBB17D26C83801A9E163F43B54692A44170DF1001AFC8CF5196F` |
-| `artifacts/soles-hub-1.0.0-windows-x64.exe` | 2.950.656 | `9759C65C2291A1B4D6B8CDF945151CE7925F83B179EC810C0828C71AA66CE3EF` |
+| `artifacts/SOLES-1.0.0-android-debug.apk` | 19.091.546 | `326D560313B8279D5FC3C10F3C3DBCFB6082A0EC03B9099DCA3B28BAD2B1432F` |
+| `artifacts/SOLES-1.0.0-windows-x64.exe` | 13.467.648 | `D9A12CA008F9D9F8006DBF58E775016123EF3C379F8260483B971E68B7BF7186` |
+| `artifacts/soles-hub-1.0.0-windows-x64.exe` | 2.950.656 | `A4DB14C22C5899A57895F7F630C97E88A08C7C01C831E0E965E37F2DC39F6535` |
 
 ### Notas de implementación 1.0.0
 
 - **Iconos:** `crates/soles-desktop/build.rs` usa `winresource` para incrustar `assets/soles_icon.ico` y metadatos PE; Android usa mipmap adaptativo para `ic_launcher` y `ic_launcher_round`. El icono de Android es el Inti sobre fondo turquesa; el escritorio lo muestra en el archivo, la ventana y el perfil visual de Ajustes.
 - **Actualizador:** `self_update.rs` consulta `api.github.com/repos/eddydktslorp/SOLES/releases/latest`, acepta solo assets del repositorio oficial, descarga el EXE a temporal, comprueba tamaño mínimo, reemplaza el ejecutable en marcha con `self-replace` y lo reinicia. Android (`UpdateManager`) compara versiones semver y abre la descarga del APK en el navegador del sistema; no instala APK silenciosamente. Solo se consulta al pulsar «Buscar actualizaciones».
-- **Apoyo:** Ko-fi (`https://ko-fi.com/eddydktslorp`), QR recortado de la imagen aportada por el propietario (sin nombre ni texto externo) y el número de transferencia visible en Ajustes. El QR se guarda en `brand/apoyo_qr.png` y en los dos assets de app.
+- **Apoyo:** Ko-fi (`https://ko-fi.com/eddydktslorp`) y QR recortado de la imagen aportada por el propietario (sin nombre, número ni textos externos). En Android, el botón **Abrir QR en Yape** comparte el PNG con Yape; si la app no acepta el intent de imagen, guarda el QR en la galería y abre Yape. En escritorio, el botón abre el PNG en el visor predeterminado. El QR se guarda en `brand/apoyo_qr.png` y en los dos assets de app.
 - **Licencia:** PolyForm Noncommercial 1.0.0 con autoría en NOTICE y sin llamar «open source» a una licencia no aprobada por OSI.
 - **Categorías y monedas:** la funcionalidad de 1.0.0 sigue vigente; los formularios conservan moneda ISO y alta de categoría propia. No hubo cambios funcionales en esta ronda.

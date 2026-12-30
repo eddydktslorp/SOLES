@@ -871,9 +871,18 @@ private fun SettingsScreen(
                     )
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Número para transferencia", color = SolesMuted, fontSize = 11.5.sp)
-                        Text(SOLES_SUPPORT_NUMBER, color = SolesInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        SecondaryButton("Ko-fi · eddydktslorp", onClick = { uriHandler.openUri(SOLES_SUPPORT_URL) }, modifier = Modifier.fillMaxWidth())
+                        SecondaryButton(
+                            "Abrir QR en Yape",
+                            onClick = { openSupportQrInYape(context) },
+                            modifier = Modifier.fillMaxWidth().testTag("open-support-qr"),
+                        )
+                        Text(
+                            "Ko-fi · eddydktslorp",
+                            color = SolesAccent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable { uriHandler.openUri(SOLES_SUPPORT_URL) }.padding(vertical = 4.dp),
+                        )
                     }
                 }
             }

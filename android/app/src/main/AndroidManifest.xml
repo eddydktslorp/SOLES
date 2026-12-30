@@ -3,6 +3,11 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Android 11+ exige declarar el paquete para consultar y abrir Yape. -->
+    <queries>
+        <package android:name="com.bcp.innovacxion.yapeapp" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
