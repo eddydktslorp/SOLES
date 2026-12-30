@@ -43,7 +43,7 @@ Primera versión estable. Escritorio Windows, app Android y hub local; todo grat
 
 - Aplicación de escritorio en Rust/egui, hub local en Rust y app Android Kotlin/Compose.
 - Cuentas, gastos, ingresos, transferencias, presupuestos, CSV, respaldo JSON de escritorio, hub con token y sincronización versionada por outbox.
-- Rediseño visual “Noche serrana” y logo del Inti con gafas.
+- Rediseño visual oscuro y logo del Inti con gafas.
 - Entorno de pruebas, APK y binarios Windows iniciales.
 
 [1.0.0]: https://github.com/eddydktslorp/SOLES/releases/tag/v1.0.0

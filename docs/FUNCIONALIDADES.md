@@ -55,7 +55,7 @@ La siguiente tabla diferencia lo **implementado y probado** de lo que es solo un
 | Importación de notificaciones Yape/Plin | — | — | Experimento posterior, opt-in |
 | Sincronización bancaria / IA | — | — | Fuera de 1.0.0 y del horizonte cercano |
 
-**Identidad y acabado visual (1.0.0, Noche serrana):** el logo del Inti con gafas de sol se conserva y actúa como acento; la interfaz usa fondo azul tinta, superficies agrupadas, texto marfil, un acento lima y tipografías Sora/Manrope. Las cuentas y movimientos son listas compactas y las acciones principales se concentran en una sola llamada a la vez. El icono Android y el icono de ventana de escritorio son propios. El detalle está en [brand/identidad.md](../brand/identidad.md). El release de escritorio no abre consola.
+**Identidad y acabado visual (1.0.0, tema oscuro):** el logo del Inti con gafas de sol se conserva y actúa como acento; la interfaz usa fondo azul tinta, superficies agrupadas, texto marfil, un acento lima y tipografías Sora/Manrope. Las cuentas y movimientos son listas compactas y las acciones principales se concentran en una sola llamada a la vez. El icono Android y el icono de ventana de escritorio son propios. El detalle está en [brand/identidad.md](../brand/identidad.md). El release de escritorio no abre consola.
 
 **Almacenamiento resistente:** el escritorio usa `Documents\SOLES\datos\soles.sqlite` por defecto. Si esa ruta falla, prueba `%LOCALAPPDATA%`, `%APPDATA%`, junto al ejecutable y temporal, en ese orden; Ajustes muestra la ruta activa y avisa si tuvo que cambiar. `SOLES_DATA_DIR` permite aislar una base para pruebas o una instalación portable.
 

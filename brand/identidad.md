@@ -4,7 +4,7 @@
 **Tagline:** «Tu dinero, sin vueltas.»  
 **Personaje:** el **Inti**, sol inca con gafas de sol, sonrisa chueca, orejeras doradas con chakana y rayos rosas, naranjas y amarillos.
 
-El logo es la parte más colorida y expresiva de la marca: un Inti luminoso, pop y andino que funciona como acento. La interfaz que lo rodea es su opuesto complementario: **noche serrana**, ordenada, sobria y rápida. El contraste hace que el oro, el rosa y el turquesa del Inti destaquen sin competir con las cifras.
+El logo es la parte más colorida y expresiva de la marca: un Inti luminoso, pop y andino que funciona como acento. La interfaz que lo rodea es su opuesto complementario: **tema oscuro**, ordenado, sobrio y rápido. El contraste hace que el oro, el rosa y el turquesa del Inti destaquen sin competir con las cifras.
 
 ## Paleta de interfaz
 

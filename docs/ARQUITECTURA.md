@@ -129,7 +129,7 @@ El crate no conoce HTTP ni la UI. Las pruebas unitarias cubren las reglas contab
 
 - `eframe 0.38` / `egui`; una sola ventana.
 - El release usa el subsistema GUI de Windows: no abre ventana de consola. El icono de ventana y las ilustraciones (Inti, lockup) se cargan desde PNG embebidos; las fuentes Sora y Manrope también están embebidas.
-- Panel lateral oscuro con navegación agrupada: **Resumen, Movimientos, Plan mensual, Ajustes y hub**, con el Inti como ancla visual. La interfaz usa la dirección **Noche serrana** descrita en `brand/identidad.md`: fondo azul tinta, superficies redondeadas, bordes finos, texto marfil y acento lima. Las cuentas y movimientos se presentan en listas con separadores; no hay sombras duras ni trama de fondo.
+- Panel lateral oscuro con navegación agrupada: **Resumen, Movimientos, Plan mensual, Ajustes y hub**, con el Inti como ancla visual. La interfaz usa el **tema oscuro** descrito en `brand/identidad.md`: fondo azul tinta, superficies redondeadas, bordes finos, texto marfil y acento lima. Las cuentas y movimientos se presentan en listas con separadores; no hay sombras duras ni trama de fondo.
 - Resumen: saldos por moneda, ingresos/gastos del mes, cuentas y últimos movimientos.
 - Cuentas: cada fila de Inicio ofrece **Eliminar**, con diálogo de confirmación y aviso del número de movimientos en cascada. Los formularios de cuenta, movimiento y presupuesto ofrecen monedas frecuentes o un código ISO escrito a mano.
 - Movimientos: búsqueda, eliminación con lápida y alta con categoría personalizada en línea; al cambiar el tipo de movimiento se actualiza la lista de categorías y se preselecciona una válida.

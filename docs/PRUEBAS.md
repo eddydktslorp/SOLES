@@ -95,7 +95,7 @@ Qué demuestra:
 
 ## 5. Emulador Android real
 
-Esta sección conserva la evidencia del flujo real de la ronda de rediseño «Noche serrana». El borrado de cuentas se añadió después y se validó con las suites Rust, Robolectric y E2E JVM descritas en la sección 9; no se volvió a encender un AVD en esa ronda.
+Esta sección conserva la evidencia del flujo real de la ronda de rediseño oscuro. El borrado de cuentas se añadió después y se validó con las suites Rust, Robolectric y E2E JVM descritas en la sección 9; no se volvió a encender un AVD en esa ronda.
 
 Se verificó `emulator-check accel` → `WHPX(10.0.26200) is installed and usable`; `HypervisorPresent=True`. AVD usada:
 
@@ -139,14 +139,14 @@ Los binarios intermedios de la ronda de categorías y monedas se retiraron al co
 - El APK es debug y está firmado con clave de desarrollo.
 - Las categorías propias se pueden crear y borrar sus movimientos desde la cuenta, pero aún no hay pantalla para renombrar o eliminar una categoría, ni presupuestos con categoría propia.
 
-## 8. Ronda «Noche serrana»: rediseño de interfaz y sincronización
+## 8. Ronda de rediseño de interfaz y sincronización
 
 Después de la primera entrega, el propietario pidió conservar el logo del Inti y reestructurar todo lo demás. La ronda cerrada el 30 de diciembre de 2026 deja la app así:
 
 Las cifras de validación de esta sección son las del cierre de esa ronda (9/9 y 10 activas); la sección 9 registra el recuento actualizado tras añadir el borrado de cuentas.
 
 - **Logo Inti intacto**: `brand/soles_lockup.png`, `soles_icon.png`, `soles_wordmark.png` e `inti_hero.png` son los mismos; el icono Android y el icono de ventana no cambiaron. El Inti aparece en el lockup y como ilustración en el panel de saldo, el estado vacío y la barra lateral.
-- **Paleta Noche serrana**: fondo `#0B1020`, barra lateral `#0C1324`, superficies `#141C2E`, inputs `#1C273D`, texto marfil `#F5F3EC`, texto secundario `#9AA7BF`, acento lima `#C7F36B`, acento oscuro `#14210A`, violeta `#9B8CFF`, peligro `#FF7E8C`, aviso `#F5BE70`, bordes `#2A3652` y panel de saldo `#152635`. Se eliminan el turquesa, el rosa y las sombras duras de la ronda anterior. Detalle en [brand/identidad.md](../brand/identidad.md).
+- **Paleta oscura**: fondo `#0B1020`, barra lateral `#0C1324`, superficies `#141C2E`, inputs `#1C273D`, texto marfil `#F5F3EC`, texto secundario `#9AA7BF`, acento lima `#C7F36B`, acento oscuro `#14210A`, violeta `#9B8CFF`, peligro `#FF7E8C`, aviso `#F5BE70`, bordes `#2A3652` y panel de saldo `#152635`. Se eliminan el turquesa, el rosa y las sombras duras de la ronda anterior. Detalle en [brand/identidad.md](../brand/identidad.md).
 - **Tipografía**: Sora Bold/SemiBold para titulares y cifras; Manrope Medium/SemiBold/Bold para texto y controles. En Android se usan pesos estáticos extraídos de las fuentes variables; en escritorio se embeben los TTF. Licencias OFL incluidas.
 - **Estructura sintetizada**: una cabecera compacta con logo y chip `LOCAL`; acciones principales en el encabezado o en un botón ancho; el saldo, ingresos, gastos y progreso se agrupan en una sola tarjeta; las cuentas y los movimientos van en listas con separadores discretos; Plan usa una tarjeta con barras y porcentajes; Ajustes separa respaldo, hub y una nota de seguridad más corta. Sin tarjetas apiladas ni textos de relleno.
 - **Android**: `SolesApp.kt` y `Theme.kt` se reescribieron con la nueva jerarquía y paleta. En Inicio y Plan el CTA ocupa una fila debajo del título para evitar que el título se parta; en Movimientos sigue a la derecha. Se corrigió además la pluralización («1 enviado», «1 conflicto»). Las capturas de contacto y Robolectric se regeneraron a 390 × 844 dp; la hoja [contacto.png](capturas/android/contacto.png) es 1270 × 1986.

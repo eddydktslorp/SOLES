@@ -55,7 +55,7 @@ def main() -> None:
     draw.text((margin_x, 20), "SOLES · Android", font=font("sora_bold.ttf", 58), fill=INK)
     draw.text(
         (margin_x, 96),
-        "Noche serrana · Kotlin + Jetpack Compose · capturas reales con Robolectric (390 × 844 dp)",
+        "SOLES · Kotlin + Jetpack Compose · capturas reales con Robolectric (390 × 844 dp)",
         font=font("manrope_medium.ttf", 21),
         fill=MUTED,
     )

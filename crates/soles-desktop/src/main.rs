@@ -20,7 +20,7 @@ use soles_hub::{random_token, HubHandle, DEFAULT_PORT};
 mod self_update;
 mod settings_links;
 
-// Noche serrana: tinta azul, superficies profundas, lima eléctrica y lavanda.
+// Tema oscuro: tinta azul, superficies profundas, lima eléctrica y lavanda.
 const BG: Color32 = Color32::from_rgb(11, 16, 32);
 const SIDEBAR: Color32 = Color32::from_rgb(9, 13, 26);
 const SURFACE: Color32 = Color32::from_rgb(20, 28, 46);

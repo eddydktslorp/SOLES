@@ -12,7 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.soles.mobile.R
 
-// Noche serrana: azul tinta, superficies profundas, lima eléctrica y lavanda.
+// Tema oscuro: azul tinta, superficies profundas, lima eléctrica y lavanda.
 val SolesBg = Color(0xFF0B1020)
 val SolesSurface = Color(0xFF141C2E)
 val SolesSurface2 = Color(0xFF1C273D)

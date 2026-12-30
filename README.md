@@ -138,4 +138,13 @@ En [GitHub Releases](https://github.com/eddydktslorp/SOLES/releases) están los 
 - [Resumen del estudio de oportunidad](docs/INVESTIGACION_A_SOLES.md)
 - [Identidad de marca](brand/identidad.md)
 
-Apoyo voluntario: [Ko-fi](https://ko-fi.com/eddydktslorp) o el QR y número que aparecen en **Ajustes**. El apoyo no desbloquea funciones ni cambia la licencia.
+## Apoyo
+
+SOLES es gratis y sin anuncios. Si te sirve, puedes apoyar el proyecto de forma voluntaria; el apoyo no desbloquea funciones ni cambia la licencia.
+
+- Ko-fi: [ko-fi.com/eddydktslorp](https://ko-fi.com/eddydktslorp)
+- Cómo apoyar y reportar problemas: [SUPPORT.md](SUPPORT.md)
+
+QR de transferencia (el número de apoyo aparece también en **Ajustes**):
+
+<img src="brand/apoyo_qr.png" alt="Código QR de apoyo" width="260">
