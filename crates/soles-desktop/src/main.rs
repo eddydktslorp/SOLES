@@ -235,6 +235,8 @@ struct SolesApp {
     inti_hero: egui::TextureHandle,
     wordmark: egui::TextureHandle,
     apoyo_qr: egui::TextureHandle,
+    autostart_enabled: bool,
+    start_minimized: bool,
 }
 
 fn data_dir_candidates() -> Vec<PathBuf> {
@@ -422,6 +424,8 @@ impl SolesApp {
             inti_hero,
             wordmark,
             apoyo_qr,
+            autostart_enabled: settings_links::autostart_enabled(),
+            start_minimized: std::env::args().any(|arg| arg == "--start-minimized"),
         };
         app.refresh();
         app
@@ -1300,6 +1304,12 @@ impl SolesApp {
                     if secondary_button(ui, "Abrir imagen del QR").clicked() {
                         support_error = settings_links::open_support_qr().err();
                     }
+                    if secondary_button(ui, "Descargar QR").clicked() {
+                        match settings_links::download_support_qr() {
+                            Ok(path) => self.notify(format!("QR guardado en {}", path.display()), false),
+                            Err(error) => support_error = Some(error),
+                        }
+                    }
                     ui.add_space(8.0);
                     ui.hyperlink_to(
                         RichText::new("Ko-fi · eddydktslorp").font(body_semibold(13.0)).color(ACCENT),
@@ -1310,6 +1320,19 @@ impl SolesApp {
         });
         if let Some(error) = support_error {
             self.notify(error, true);
+        }
+        let mut autostart = self.autostart_enabled;
+        if ui.checkbox(&mut autostart, "Iniciar SOLES minimizado al encender Windows").changed() {
+            match settings_links::set_autostart(autostart) {
+                Ok(()) => {
+                    self.autostart_enabled = autostart;
+                    self.notify(
+                        if autostart { "SOLES se iniciará minimizado al encender Windows" } else { "Inicio automático desactivado" },
+                        false,
+                    );
+                }
+                Err(error) => self.notify(error, true),
+            }
         }
 
         ui.add_space(18.0);
@@ -1631,6 +1654,10 @@ fn parse_hex(hex: &str) -> Color32 {
 
 impl App for SolesApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        if self.start_minimized {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+            self.start_minimized = false;
+        }
         if self.hub.handle.is_some() && self.last_hub_refresh.elapsed() > Duration::from_millis(900) {
             self.refresh();
             self.last_hub_refresh = Instant::now();

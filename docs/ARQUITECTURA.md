@@ -96,7 +96,8 @@ SOLES/
 | `Transaction` | `id`, `kind`, `amount_minor`, `currency`, `account_id`, `to_account_id`, `category_id`, `note`, `occurred_on`, `created_at`, `updated_at`, `version`, `deleted` | `kind`: expense, income, transfer. Importe siempre positivo; el tipo da el signo |
 | `Budget` | `id`, `month`, `category_id`, `limit_minor`, `currency`, `version`, `updated_at` | Único por `(month, category_id, currency)`; solo categorías de gasto |
 | `outbox` | `seq`, `op_id`, `device_id`, `entity`, `entity_id`, `base_version`, `new_version`, `payload`, `created_at`, `synced` | Log de cambios y cola de envío local |
-| `meta` | `key`, `value` | `device_id`, `last_sync_seq`, `schema_version` |
+| `incoming` (Android) | `seq`, `op_id`, `entity`, `label`, `payload` | Cola local de cambios recibidos cuando la política es «Preguntar». No se aplica nada hasta pulsar Guardar |
+| `meta` | `key`, `value` | `device_id`, `last_sync_seq`, `schema_version`; Android guarda también `changes_etag`. La política de cambios entrantes (`incoming_policy`) y el permiso de notificaciones viven en `SharedPreferences` (`soles_prefs`); el autoarranque de escritorio vive en el registro de Windows |
 
 Las 9 categorías base se insertan con los mismos IDs en ambos lados. Las categorías propias creadas desde la UI se sincronizan como operaciones `category` con `base_version=0`; su ID determinista es `cat-custom-{exp|inc}-{hash:016x}` (FNV-1a de 64 bits del nombre normalizado a minúsculas). Crear dos veces la misma categoría, o crearla en dos dispositivos, converge en el mismo ID sin duplicados. Las claves de cuentas, movimientos y presupuestos se generan con UUIDv4; el presupuesto usa además un ID determinista por mes/categoría/moneda.
 
@@ -134,7 +135,7 @@ El crate no conoce HTTP ni la UI. Las pruebas unitarias cubren las reglas contab
 - Cuentas: cada fila de Inicio ofrece **Eliminar**, con diálogo de confirmación y aviso del número de movimientos en cascada. Los formularios de cuenta, movimiento y presupuesto ofrecen monedas frecuentes o un código ISO escrito a mano.
 - Movimientos: búsqueda, eliminación con lápida y alta con categoría personalizada en línea; al cambiar el tipo de movimiento se actualiza la lista de categorías y se preselecciona una válida.
 - Plan: presupuestos del mes con progreso y formulario, incluida moneda propia.
-- Ajustes: exportación CSV y JSON, carpeta de datos, formulario de hub (host, puerto, token), iniciar/detener, y enlace manual a GitHub Releases para buscar actualizaciones.
+- Ajustes: exportación CSV y JSON, carpeta de datos, formulario de hub (host, puerto, token), iniciar/detener, búsqueda de actualizaciones, tarjeta de apoyo (QR, abrir imagen del QR, descargar QR y Ko-fi) e inicio automático opcional. «Iniciar SOLES minimizado al encender Windows» está desactivado por defecto y escribe `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` con `--start-minimized`; no hay icono de bandeja ni servicio en segundo plano.
 - Estado en memoria (`SolesApp`): últimos resultados de consultas; `refresh()` se llama tras cada escritorio o al recibir datos del hub embebido (cada ~900 ms mientras está activo).
 - Datos: `Documents\SOLES\datos\soles.sqlite` o `SOLES_DATA_DIR`. Si la primera ruta falla, se prueba en orden `%LOCALAPPDATA%\SOLES`, `%APPDATA%\SOLES`, una carpeta junto al ejecutable y la carpeta temporal; la UI avisa si entra en un respaldo. Los builds de captura/pruebas usan `SOLES_DATA_DIR` aislado.
 - El modo de captura de eframe (`__screenshot` + `EFRAME_SCREENSHOT_TO`) permite generar las imágenes de `docs/capturas/desktop/` sin automatización de escritorio.
@@ -144,7 +145,9 @@ El crate no conoce HTTP ni la UI. Las pruebas unitarias cubren las reglas contab
 - Servidor HTTP blocking sobre `tiny_http`; cada petición se atiende en el hilo principal del hub.
 - `Store` protegido por el propio hilo; no hay conexiones concurrentes dentro del proceso.
 - `spawn(db_path, host, port, token)` abre una conexión en el hilo y permite parar con un `AtomicBool` y `recv_timeout(200 ms)`.
-- Endpoints: `GET /api/ping`, `POST /api/sync` con cabecera `X-Soles-Token`.
+- Endpoints: `GET /api/ping` (abierto), `POST /api/sync` y `GET /api/changes?since=N` (ambos con `X-Soles-Token`).
+- `GET /api/changes` devuelve hasta 200 cambios posteriores al cursor en el mismo formato que `changes` de `/api/sync`, con `cursor` y `has_more`. Incluye un `ETag` `"soles-{since}-{cursor}-{has_more}"`; si el cliente lo reenvía en `If-None-Match` y coincide, responde `304` sin cuerpo. Un `since` inválido devuelve `400`; sin token, `401`. El cómputo del sello recorre el log del hub, no el reloj de los dispositivos.
+- `POST /api/sync` sigue siendo la ruta de escritura y de pull paginado del escritorio. Android combina ambas: primero hace el POST de su outbox, luego consulta `/api/changes` de forma condicional y guarda el `ETag` solo cuando aplica la página.
 - CLI: `soles-hub --db <ruta> --host 127.0.0.1 --port 8787 --token <token>`.
 - Si no se pasa token, genera uno aleatorio con UUID y lo imprime. La app de escritorio genera uno por sesión en el formulario.
 - La comparación del token es en tiempo constante sobre la representación UTF-8.
@@ -162,7 +165,9 @@ MainActivity
           ├─ Screens: Home / Movements / Plan / Settings
           ├─ Dialogs: Transaction / Account / Budget
           ├─ LedgerDatabase (SQLiteOpenHelper)
-          └─ SyncClient (HttpURLConnection + org.json)
+          ├─ SyncClient (HttpURLConnection + org.json)
+          ├─ SyncNotifier (notificación local opcional)
+          └─ SupportQr (PNG compartido con Yape, galería y descarga)
 ```
 
 - No hay ViewModel ni inyección de dependencias externa en 1.0.0: el estado de la pantalla es pequeño y se recalcula con `refreshKey` tras cada operación. Esto reduce dependencias y puntos de fallo; si la UI crece, se separará en ViewModels.
@@ -170,7 +175,8 @@ MainActivity
 - El formulario de movimiento es una pantalla completa (`Dialog` con `usePlatformDefaultWidth=false`) con `imePadding` y scroll para teclados pequeños. Incluye chips de moneda, chips de categorías y un campo para crear una categoría propia sin salir del formulario.
 - El importe se escribe con teclado decimal; `BasicTextField` lleva `testTag("tx-amount")` para las pruebas de UI.
 - La navegación usa `NavigationBar` de Material 3 con cuatro destinos; los botones de acción están en el contenido, no como FAB superpuesto.
-- El permiso de red es solo `INTERNET`. Las exportaciones se escriben en `filesDir/exports/` y se comparten mediante `FileProvider`; no se pide permiso de almacenamiento.
+- Permisos y componentes: `INTERNET`, `POST_NOTIFICATIONS` (se pide solo al activar avisos) y `WRITE_EXTERNAL_STORAGE` limitado a Android 8–9 para guardar el QR; no hay `BOOT_COMPLETED` ni servicio. Las exportaciones y el QR para Yape se escriben en `filesDir/exports/` y se comparten mediante `FileProvider`, con autoridad `${applicationId}.files`. El `<queries>` del manifiesto declara el paquete `com.bcp.innovacxion.yapeapp` para poder resolver y abrir Yape en Android 11+.
+- Apoyo: «Abrir QR en Yape» construye un `ACTION_SEND` de `image/png` con permiso temporal de lectura y paquete Yape (`com.bcp.innovacxion.yapeapp`). Si esa versión de Yape no acepta imágenes, guarda el QR en `Pictures/SOLES` (Android 10+) y abre Yape con un aviso para elegir la imagen al escanear. «Descargar QR» guarda el PNG en la galería; no se muestra número, nombre ni teléfono. En Android 8–9 la descarga pide permiso de escritura, que ya está limitado a esas versiones.
 
 ### 8.2 Firma y build
 
@@ -214,6 +220,7 @@ MainActivity
 - **Memoria y arranque:** UI nativa; sin WebView, sin motor JS, sin SDK de analítica. Las consultas se ejecutan bajo demanda y las listas visibles se limitan (250 movimientos en Android, 300 en escritorio).
 - **SQLite:** WAL, `synchronous=NORMAL`, `temp_store=MEMORY`, `busy_timeout=5000`, índices en fecha, cuenta origen/destino y categoría. Los saldos y presupuestos se calculan con agregados SQL, no en bucles de UI. Android lee en `readableDatabase`, carga las cuentas una sola vez por refresco y filtra el mes del presupuesto en SQL.
 - **Red:** el sync delta envía solo el outbox y pide cambios posteriores al cursor; páginas de 200 cambios con `has_more`. El hub no reenvía el libro entero.
+- **Sondeo condicional:** Android guarda el `ETag` en `meta`; con `If-None-Match` el hub puede responder `304` sin volver a serializar el cuerpo. «Desactivar» cambios entrantes no detiene el POST ni el GET, pero no aplica ni mueve el cursor/ETag, de modo que al reactivarlo se reciben los cambios del hub que quedaron sin aplicar.
 - **Escritura:** cada operación local es una transacción atómica y la UI no espera a la red.
 - **Medición pendiente:** no hay benchmark de 20.000 movimientos en hardware real en este corte. La tabla de presupuesto de rendimiento está en [PRUEBAS.md](PRUEBAS.md).
 

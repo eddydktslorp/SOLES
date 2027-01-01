@@ -1,6 +1,6 @@
 # Pruebas y validación
 
-Corte final: **30 de diciembre de 2026**. Entorno: Windows, Rust 1.101 (`stable-x86_64-pc-windows-gnu`), JDK 21.0.7, Android SDK 36, Gradle 8.14.3, AGP 8.13.0, Kotlin 2.2.10.
+Corte final: **1 de enero de 2027**. Entorno: Windows, Rust 1.101 (`stable-x86_64-pc-windows-gnu`), JDK 21.0.7, Android SDK 36, Gradle 8.14.3, AGP 8.13.0, Kotlin 2.2.10.
 
 ## 1. Resumen
 
@@ -8,9 +8,9 @@ Corte final: **30 de diciembre de 2026**. Entorno: Windows, Rust 1.101 (`stable-
 |---|---|
 | Rust · `soles-core` | **13/13** pruebas unitarias |
 | Rust · `soles-hub` | **1/1** prueba de integración HTTP |
-| Rust · escritorio | `cargo build --release --workspace` OK para 1.0.0; icono PE incrustado; capturas reales de Inicio, Movimientos, Plan y Ajustes con el archivo de esa versión |
-| Android · JVM/Robolectric | **18/18** pruebas activas (3 core + 8 base de datos + 7 UI); `assembleDebug` OK |
-| Android · E2E opcional | **1/1** en la corrida configurada contra hub Rust (`run-e2e.ps1`): 28 s, `BUILD SUCCESSFUL` y `E2E OK` |
+| Rust · escritorio | **2/2** pruebas unitarias; `cargo build --release --workspace` OK para 1.0.0; icono PE incrustado; capturas reales de Inicio, Movimientos, Plan y Ajustes con el archivo de esa versión |
+| Android · JVM/Robolectric | **19/19** pruebas activas (3 core + 9 base de datos + 7 UI); `assembleDebug` OK |
+| Android · E2E opcional | **1/1** en la corrida configurada contra hub Rust (`run-e2e.ps1`): 26 s, `BUILD SUCCESSFUL` y `E2E OK` |
 | Android · APK 1.0.0 | `versionName=1.0.0`, `versionCode=10000`, `minSdk=26`, `targetSdk=36`; icono adaptativo propio y compilado con clave debug |
 | Emulador real · ronda anterior | Flujo `adb` de la ronda 0.1.0: **14 cambios recibidos**, gasto S/ 24,90 enviado, hub con 3 cuentas, 9 movimientos y 3 presupuestos; el flujo `adb` no se repitió para 1.0.0 |
 
@@ -24,7 +24,7 @@ $env:TEMP = "$PWD\target"; $env:TMP = "$PWD\target"; $env:TMPDIR = "$PWD\target"
 cargo +stable-x86_64-pc-windows-gnu test --workspace
 ```
 
-Resultado: `running 13 tests … ok`, `running 1 test … ok`, sin fallos.
+Resultado: `running 13 tests … ok`, `running 1 test … ok`, `running 2 tests … ok`, sin fallos.
 
 `soles-core` verifica:
 
@@ -39,9 +39,9 @@ Resultado: `running 13 tests … ok`, `running 1 test … ok`, sin fallos.
 - migración de una base v1 a v2: conserva la cuenta existente y añade `deleted` con valor 0.
 - categorías propias en español e inglés: nombre normalizado, ID determinista (mismo nombre + tipo siempre coincide), creación idempotente y envío entre dos dispositivos con el mismo resultado.
 
-`soles-hub` levanta un servidor real en `127.0.0.1:0` y prueba: ping abierto, rechazo 401 sin token, push autenticado, pull de cambios, idempotencia y segunda ronda de un dispositivo.
+`soles-hub` levanta un servidor real en `127.0.0.1:0` y prueba: ping abierto, rechazo 401 sin token, push autenticado, pull de cambios, idempotencia, segunda ronda de un dispositivo y `GET /api/changes` con ETag (`304` si no cambió, `200` con cambios nuevos y `400` con `since` inválido).
 
-Escritorio: `cargo +stable-x86_64-pc-windows-gnu check -p soles-desktop` compila; el build release se ejecutó fuera del entorno de Cargo con `EFRAME_SCREENSHOT_TO` y salió con código 0. Las capturas se generaron desde el binario real (no son maquetas): [capturas de escritorio](capturas/desktop/).
+Escritorio: `cargo +stable-x86_64-pc-windows-gnu test --workspace` incluye las 2 pruebas de `soles-desktop`; el build release se ejecutó con `EFRAME_SCREENSHOT_TO` y salió con código 0. Las capturas se generaron desde el binario real (no son maquetas): [capturas de escritorio](capturas/desktop/).
 
 ## 3. Android: pruebas JVM y de interfaz
 
@@ -59,11 +59,11 @@ Resultado por archivo:
 | Archivo | Pruebas | Fallos | Qué cubre |
 |---|---:|---:|---|
 | `LedgerModelsTest` | 3 | 0 | formato/parseo de importes, etiquetas de mes/fecha/tipo |
-| `LedgerDatabaseTest` | 8 | 0 | saldos demo, presupuestos, outbox/CSV, aplicación remota idempotente, borrado en cascada, lápidas remotas, migración v1→v2 y categorías propias |
-| `ScreenshotSmokeTest` | 7 | 0 | primera pantalla, 4 pestañas, alta offline con categoría propia y moneda, confirmación de borrado de cuenta, tarjeta de apoyo y preparación del intent del QR; guarda 7 capturas |
+| `LedgerDatabaseTest` | 9 | 0 | saldos demo, presupuestos, outbox/CSV, aplicación remota idempotente, borrado en cascada, lápidas remotas, migración v1→v3, categorías propias y cola `incoming` (Guardar/Descartar sin resucitar) |
+| `ScreenshotSmokeTest` | 7 | 0 | primera pantalla, 4 pestañas, alta offline con categoría propia y moneda, confirmación de borrado de cuenta, tarjeta de apoyo sin número, preparación del intent del QR y política de cambios entrantes; guarda 7 capturas |
 | `SyncClientE2ETest` | 1 | 0 cuando hay hub; se omite en la corrida normal sin variables E2E | cliente Android ↔ hub Rust real |
 
-La corrida completa sin hub termina `BUILD SUCCESSFUL`: 18 pruebas activas pasan y la E2E se marca *skipped*. La corrida con `SOLES_E2E_HUB_URL`/`SOLES_E2E_HUB_TOKEN` ejecuta la decimonovena y pasa. El archivo `android/app/build/test-results/testDebugUnitTest/` conserva el detalle XML.
+La corrida completa sin hub termina `BUILD SUCCESSFUL`: 19 pruebas activas pasan y la E2E se marca *skipped*. La corrida con `SOLES_E2E_HUB_URL`/`SOLES_E2E_HUB_TOKEN` ejecuta la vigésima y pasa. El archivo `android/app/build/test-results/testDebugUnitTest/` conserva el detalle XML.
 
 Las capturas de `ScreenshotSmokeTest` están en `android/app/build/screenshots/` y publicadas en [capturas/android](capturas/android/). La prueba de alta escribe **24,90** en el campo con `testTag("tx-amount")`, pulsa “Guardar movimiento”, verifica que el diálogo desaparece y que la base pasa de 8 a 9 movimientos. La prueba de categoría propia escribe “Mascotas”, la guarda y verifica que reaparece como opción; la de moneda cambia a euros y comprueba que el importe queda en esa divisa.
 
@@ -208,7 +208,7 @@ Validación al cierre (30 de diciembre de 2026):
 - **Capturas:** las capturas de escritorio 01–04 se regeneraron con el binario 1.0.0 (incluyen icono en el binario y versión visible); las capturas de Android se regeneraron con Robolectric para la suite actual. Las tarjetas de apoyo están en Ajustes; en la captura fija de Android el título «Apoyar SOLES» queda al borde del viewport y el detalle continúa al hacer scroll.
 - **Emulador real:** no se reinstaló en un AVD en esta ronda; la evidencia de funcionamiento en Android 10/14/17.2 y el flujo `adb` con hub es histórica (ronda 0.1.0). La versión 1.0.0 se validó con Rust, JVM/Robolectric y la comprobación de manifiesto del APK.
 
-### Artefactos 1.0.0
+### Artefactos 1.0.0 (corte del 30 de diciembre; hashes vigentes en la sección 12)
 
 | Archivo | Bytes | SHA-256 |
 |---|---:|---|
@@ -223,3 +223,31 @@ Validación al cierre (30 de diciembre de 2026):
 - **Apoyo:** Ko-fi (`https://ko-fi.com/eddydktslorp`) y QR recortado de la imagen aportada por el propietario (sin nombre, número ni textos externos). En Android, el botón **Abrir QR en Yape** comparte el PNG con Yape; si la app no acepta el intent de imagen, guarda el QR en la galería y abre Yape. En escritorio, el botón abre el PNG en el visor predeterminado. El QR se guarda en `brand/apoyo_qr.png` y en los dos assets de app.
 - **Licencia:** PolyForm Noncommercial 1.0.0 con autoría en NOTICE y sin llamar «open source» a una licencia no aprobada por OSI.
 - **Categorías y monedas:** la funcionalidad de 1.0.0 sigue vigente; los formularios conservan moneda ISO y alta de categoría propia. No hubo cambios funcionales en esta ronda.
+
+## 12. Ronda de calidad (1 de enero de 2027, misma versión 1.0.0)
+
+Validación al cierre de la revisión de los 22 criterios:
+
+- **Rust:** `cargo +stable-x86_64-pc-windows-gnu test --workspace --quiet` → **13/13** `soles-core`, **1/1** `soles-hub` y **2/2** `soles-desktop`; `cargo build --release --workspace --quiet` termina sin errores.
+- **Android:** `./gradlew.bat --no-daemon testDebugUnitTest assembleDebug --console=plain` → **BUILD SUCCESSFUL in 44s**; **19** activas (3 modelos + 9 base de datos + 7 UI) y E2E omitida sin variables. La E2E con hub: **BUILD SUCCESSFUL in 26s**, `E2E OK · cuentas en hub: ['Efectivo', 'Cuenta principal', 'Ahorros', 'Desde Android'] · movimientos: 9`.
+- **APK y metadatos:** `versionCode=10000`, `versionName=1.0.0`, `minSdk=26`, `targetSdk=36`; la versión y el código no cambian. El APK conserva el icono adaptativo.
+- **Capturas:** las cuatro de escritorio (01–04) se generaron de nuevo desde el binario release en un directorio de datos relativo de pruebas; la de Ajustes incluye la tarjeta de apoyo con QR, «Abrir imagen del QR» y «Descargar QR». Las 7 capturas de Android y `contacto.png` se regeneraron con Robolectric; `06-apoyo.png` muestra la tarjeta de apoyo con «Abrir QR en Yape», «Descargar QR» y Ko-fi. Siguen sin repetirse en emulador real.
+- **Auditoría:** el cotejo de esta revisión tiene 22 criterios; el resultado se registra en [COTEJO.md](COTEJO.md).
+- **Artefactos publicados:** mismos nombres y mismo release `v1.0.0`, con los tres binarios sustituidos por los de esta ronda.
+
+### Artefactos vigentes (1 de enero de 2027)
+
+| Archivo | Bytes | SHA-256 |
+|---|---:|---|
+| `artifacts/SOLES-1.0.0-android-debug.apk` | 19.292.751 | `784AB02C145A5DF1B5265308D2E85DFDD817A63107F94F1A6E1FCE234614A25F` |
+| `artifacts/SOLES-1.0.0-windows-x64.exe` | 13.506.048 | `197A387031732D4203360273552DF6A3C16A6E8D1A77F79E4F57DA73CFB47B15` |
+| `artifacts/soles-hub-1.0.0-windows-x64.exe` | 2.963.456 | `339F8920DF52328886F3AE9075FA5C2F232F26DAA477F2A8824F25723DF34F22` |
+
+### Cambios verificados en la ronda de calidad
+
+- **Hub y cliente:** `GET /api/changes?since=` autenticado, páginas de 200, `ETag` y `304`; Android conserva el `ETag` en meta y la base migra a v3 con la tabla `incoming`. La prueba Rust cubre 401, 200, 304, cambios nuevos y 400; la E2E recorre el flujo Android ↔ hub.
+- **Cambios entrantes:** Android distingue Guardar automático, Preguntar y Desactivar; con Preguntar, la cola `incoming` sobrevive a la sincronización, Guardar aplica y Descartar registra el `op_id` para que no vuelva. Desactivar no aplica ni mueve el cursor, pero el envío y el sondeo siguen: al reactivar, el hub reenvía lo pendiente. Las notificaciones requieren permiso.
+- **Interfaz:** la pestaña Ajustes muestra un contador cuando hay cambios en espera. El inicio automático es opcional en escritorio (entrada `HKCU\...\Run` con `--start-minimized`); no hay equivalente Android.
+- **Apoyo y licencia:** se añadió «Descargar QR» en ambas apps y el año de LICENSE/NOTICE/build.rs pasó a 2027. No cambió el número de versión ni el canal de actualización.
+
+Las limitaciones que siguen vigentes se listan en [COTEJO.md](COTEJO.md) y [ARQUITECTURA.md](ARQUITECTURA.md); no se añadió TLS, cifrado local ni resolución visual de conflictos.

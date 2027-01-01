@@ -31,6 +31,7 @@ En el emulador Android usa `http://10.0.2.2:8787`; en un teléfono físico, la I
 - Presupuesto mensual por categoría y moneda. Hay nueve categorías base y puedes crear propias desde el formulario de movimiento. Las propias se sincronizan con un ID estable.
 - Monedas: PEN, USD, EUR, COP, MXN, BRL, GBP o un código ISO de tres letras. Los totales se muestran por moneda, sin suma forzada.
 - Exportación CSV en ambas apps y respaldo JSON en escritorio. La interfaz usa el tema oscuro **Studio**; la ilustración del Inti fue dibujada para SOLES.
+- Sincronización con el hub local. Android envía su cola y descarga por `GET /api/changes` con ETag (`304` si nada cambió). En **Ajustes → Cambios entrantes** puedes guardar automáticamente, preguntar antes de aplicar cada lote o desactivar la recepción; con «Preguntar», cada cambio queda en una cola local con **Guardar** o **Descartar**. El escritorio solo tiene envío/recepción automática y refresco local; no tiene interruptor de política. El inicio automático es opcional y solo está en Windows.
 
 La lista completa, con lo que falta, está en [docs/FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md).
 
@@ -41,12 +42,13 @@ La lista completa, con lo que falta, está en [docs/FUNCIONALIDADES.md](docs/FUN
 - No hay cifrado de la base local ni TLS en el hub. La sincronización usa HTTP y un token; sirve para una red local de confianza. No publiques el puerto 8787 en Internet.
 - Todavía no hay app iOS ni web, ni varios usuarios con permisos. Las transferencias entre dispositivos pueden dejar conflictos: se avisan, pero la pantalla para resolverlos no existe aún.
 - El respaldo JSON está solo en escritorio. En Android se exporta CSV; no hay restauración automática.
+- En Windows el inicio automático es una entrada del usuario en el registro (`HKCU\...\Run`) con `--start-minimized`; no hay servicio en segundo plano. Android no se inicia solo.
 
 ## Estado de la versión 1.0.0
 
-La ronda 1.0.0 añadió el icono del Inti en el APK y en el EXE, la comprobación de **GitHub Releases** desde Ajustes y las vías de apoyo Ko-fi y QR. El actualizador de Android abre el APK oficial en el navegador; el de escritorio descarga el EXE, lo sustituye y se reinicia. La licencia es **PolyForm Noncommercial 1.0.0**.
+La ronda 1.0.0 añadió el icono del Inti en el APK y en el EXE, la comprobación de **GitHub Releases** desde Ajustes y las vías de apoyo Ko-fi y QR. El actualizador de Android abre el APK oficial en el navegador; el de escritorio descarga el EXE, lo sustituye y se reinicia. La licencia es **PolyForm Noncommercial 1.0.0**. La revisión de calidad del 1 de enero de 2027 mantuvo la misma versión y el mismo release: añadió la descarga condicional del hub, la política de cambios entrantes, el inicio automático opcional de Windows, la descarga del QR y pruebas para esas piezas.
 
-En esta ronda no se repitió el flujo real en un emulador. La validación fue Rust (13 pruebas de núcleo y 1 del hub), JVM/Robolectric (18 activas), builds reales y comprobación de los metadatos e iconos del APK/EXE. El detalle y los hashes están en [docs/PRUEBAS.md](docs/PRUEBAS.md); el cotejo de los 13 criterios, en [docs/COTEJO.md](docs/COTEJO.md). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+En esta ronda no se repitió el flujo real en un emulador. La validación fue Rust (13 pruebas de núcleo, 1 del hub y 2 de escritorio), JVM/Robolectric (19 pruebas activas) y la E2E opcional contra el hub real, además de builds reales y comprobación de los metadatos e iconos del APK/EXE. El detalle y los hashes están en [docs/PRUEBAS.md](docs/PRUEBAS.md); el cotejo de los 22 criterios, en [docs/COTEJO.md](docs/COTEJO.md). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Cómo está hecho
 

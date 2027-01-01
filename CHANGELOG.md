@@ -39,6 +39,14 @@ Primera versión estable. Escritorio Windows, app Android y hub local; todo grat
 - Todo gratis, sin anuncios, suscripciones ni funciones bloqueadas.
 - Datos locales; sin TLS/QR ni cifrado de base todavía. HTTP + token solo en red local de confianza.
 
+### Ronda de calidad (2027-01-01, misma versión y mismo release)
+
+- **Hub y Android:** nuevo `GET /api/changes?since=` con token, ETag, `If-None-Match` y respuesta `304`; Android hace el POST de su cola y descarga las páginas con GET condicional. La base Android pasa a la versión 3: tabla `incoming` y meta `changes_etag`, con migración desde v2.
+- **Cambios entrantes:** en Ajustes de Android se elige Guardar automático, Preguntar o Desactivar. «Preguntar» guarda los cambios en `incoming` con Guardar/Descartar por cambio y un contador en la pestaña Ajustes; Descartar deja el `op_id` aplicado para que no vuelva a llegar. «Desactivar» no aplica ni mueve el cursor, pero el envío y el sondeo siguen; al reactivar llegan los cambios pendientes. Las notificaciones del sistema son opcionales y solo se muestran con permiso.
+- **Apoyo:** botón **Descargar QR** en ambas apps (Android lo guarda en `Pictures/SOLES` vía MediaStore; escritorio en `Pictures\SOLES`). En escritorio, Ajustes añade el inicio automático opcional en Windows (`HKCU\Run` con `--start-minimized`); Android no tiene inicio automático.
+- **Licencia y metadatos:** el año de copyright de LICENSE, NOTICE y el recurso de versión de Windows pasa a 2027; los textos de atribución se conservan.
+- **Pruebas:** 13 de núcleo + 1 de hub + 2 de escritorio; Android 19 activas (3 modelos + 9 base de datos + 7 UI), E2E opcional y capturas actualizadas. Se añadió la prueba Rust de ETag/304, pruebas Android de la cola entrante y de la pantalla de apoyo.
+
 ## [0.1.0] — 2026-12-30
 
 - Aplicación de escritorio en Rust/egui, hub local en Rust y app Android Kotlin/Compose.

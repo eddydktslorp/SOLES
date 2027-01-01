@@ -2,8 +2,13 @@
 
 package app.soles.mobile.ui
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -53,6 +58,8 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
@@ -116,8 +123,10 @@ import app.soles.mobile.core.parseAmountToMinor
 import app.soles.mobile.core.shortDate
 import app.soles.mobile.core.todayIso
 import app.soles.mobile.data.LedgerDatabase
+import app.soles.mobile.data.PendingIncoming
 import app.soles.mobile.data.SolesUpdateManager
 import app.soles.mobile.data.SyncClient
+import app.soles.mobile.data.SyncNotifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -137,6 +146,7 @@ private data class SolesData(
     val cashflow: List<CashflowTotal>,
     val netWorth: List<CurrencyTotal>,
     val syncSeq: Long,
+    val pendingIncoming: List<PendingIncoming>,
 )
 
 private fun loadData(db: LedgerDatabase): SolesData {
@@ -150,6 +160,7 @@ private fun loadData(db: LedgerDatabase): SolesData {
         cashflow = db.cashflow(month),
         netWorth = db.netWorthByCurrency(accounts),
         syncSeq = db.lastSyncSeq(),
+        pendingIncoming = db.pendingIncoming(20),
     )
 }
 
@@ -188,7 +199,15 @@ fun SolesApp(db: LedgerDatabase) {
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index; toast = null },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        icon = {
+                            if (index == 3 && data.pendingIncoming.isNotEmpty()) {
+                                BadgedBox(badge = { Badge { Text(data.pendingIncoming.size.toString()) } }) {
+                                    Icon(tab.icon, contentDescription = tab.label)
+                                }
+                            } else {
+                                Icon(tab.icon, contentDescription = tab.label)
+                            }
+                        },
                         label = { Text(tab.label, fontFamily = SolesBody, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = SolesAccentInk,
@@ -231,7 +250,12 @@ fun SolesApp(db: LedgerDatabase) {
                         onProgress()
                         scope.launch {
                             val result = withContext(Dispatchers.IO) {
-                                runCatching { SyncClient.sync(db, url, token) }
+                                runCatching {
+                                    SyncClient.sync(
+                                        db, url, token,
+                                        prefs.getString("incoming_policy", "auto") ?: "auto",
+                                    )
+                                }
                             }
                             result.onSuccess { summary ->
                                 fun count(n: Int, singular: String, plural: String) =
@@ -239,7 +263,10 @@ fun SolesApp(db: LedgerDatabase) {
                                 val sent = count(summary.sent, "enviado", "enviados")
                                 val received = count(summary.received, "recibido", "recibidos")
                                 val conflicts = count(summary.conflicts, "conflicto requiere", "conflictos requieren")
-                                val message = if (summary.conflicts > 0) {
+                                val message = if (summary.pending > 0) {
+                                    val waiting = count(summary.pending, "cambio espera", "cambios esperan")
+                                    "Sincronizado: $sent. $waiting tu decisión en Ajustes."
+                                } else if (summary.conflicts > 0) {
                                     "Sincronizado: $sent, $received. $conflicts revisión."
                                 } else if (summary.sent == 0 && summary.received == 0) {
                                     "Todo al día. No hay cambios pendientes."
@@ -248,6 +275,9 @@ fun SolesApp(db: LedgerDatabase) {
                                 }
                                 prefs.edit().putString("last_sync_message", message).apply()
                                 onResult(message, false)
+                                if (summary.pending > 0 && !SyncNotifier.isAppVisible()) {
+                                    SyncNotifier.notifyPending(context, summary.pending)
+                                }
                                 refresh()
                             }.onFailure { error ->
                                 val message = error.message ?: "No se pudo sincronizar"
@@ -265,6 +295,12 @@ fun SolesApp(db: LedgerDatabase) {
                     onSeedDemo = {
                         if (db.seedDemo()) { refresh(); toast = "Datos de ejemplo cargados" } else toast = "Ya tienes cuentas"
                     },
+                    incomingPolicy = prefs.getString("incoming_policy", "auto") ?: "auto",
+                    pendingIncoming = data.pendingIncoming,
+                    onIncomingPolicyChange = { policy ->
+                        prefs.edit().putString("incoming_policy", policy).apply()
+                    },
+                    onIncomingChanged = { refresh() },
                 )
             }
             toast?.let { message ->
@@ -777,6 +813,10 @@ private fun SettingsScreen(
     syncNow: (String, String, () -> Unit, (String, Boolean) -> Unit) -> Unit,
     onExportCsv: () -> Unit,
     onSeedDemo: () -> Unit,
+    incomingPolicy: String,
+    pendingIncoming: List<PendingIncoming>,
+    onIncomingPolicyChange: (String) -> Unit,
+    onIncomingChanged: () -> Unit,
 ) {
     var url by rememberSaveable { mutableStateOf(hubUrl) }
     var token by rememberSaveable { mutableStateOf(hubToken) }
@@ -789,6 +829,25 @@ private fun SettingsScreen(
     var updateMessage by remember { mutableStateOf("") }
     var updateAvailable by remember { mutableStateOf<app.soles.mobile.data.AvailableUpdate?>(null) }
     var checkingUpdate by remember { mutableStateOf(false) }
+    var supportMessage by remember { mutableStateOf("") }
+    var policy by remember { mutableStateOf(incomingPolicy) }
+    var incomingMessage by remember { mutableStateOf("") }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        incomingMessage = if (granted) {
+            "Permiso concedido. SOLES podrá avisarte de cambios pendientes."
+        } else {
+            "Sin permiso de notificaciones. Aun así verás los pendientes en Ajustes."
+        }
+    }
+    val qrPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        supportMessage = if (!granted) {
+            "Sin permiso para guardar el QR en la galería."
+        } else if (downloadSupportQr(context)) {
+            "QR guardado en Pictures/SOLES."
+        } else {
+            "No se pudo guardar el QR."
+        }
+    }
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = SolesInk, unfocusedTextColor = SolesInk,
         focusedBorderColor = SolesAccent, unfocusedBorderColor = SolesBorder,
@@ -859,6 +918,98 @@ private fun SettingsScreen(
         }
         SolesCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
+                Text("Cambios entrantes", style = MaterialTheme.typography.titleLarge, color = SolesInk)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Tú decides qué se guarda al sincronizar. Si eliges Preguntar, cada cambio espera con Guardar o Descartar. Descartar no se deshace al volver a sincronizar.",
+                    color = SolesMuted, fontSize = 12.sp, lineHeight = 18.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoicePill("Guardar automático", policy == "auto") {
+                        policy = "auto"; incomingMessage = ""; onIncomingPolicyChange("auto")
+                    }
+                    ChoicePill("Preguntar", policy == "ask") {
+                        policy = "ask"; incomingMessage = ""; onIncomingPolicyChange("ask")
+                    }
+                    ChoicePill("Desactivar", policy == "off") {
+                        policy = "off"; incomingMessage = ""; onIncomingPolicyChange("off")
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                if (policy == "ask") {
+                    Text(
+                        "Los avisos del sistema solo se muestran si la app no está visible y diste permiso de notificaciones.",
+                        color = SolesMuted, fontSize = 11.sp, lineHeight = 16.sp,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    val notificationsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                    if (!notificationsGranted) {
+                        SecondaryButton(
+                            "Permitir notificaciones",
+                            onClick = { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                            modifier = Modifier.fillMaxWidth().testTag("support-notification-permission"),
+                        )
+                    }
+                }
+                if (pendingIncoming.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "${pendingIncoming.size} cambio(s) esperando tu decisión",
+                        color = SolesInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    )
+                    pendingIncoming.forEach { change ->
+                        Spacer(Modifier.height(8.dp))
+                        Text(change.label, color = SolesMuted, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SecondaryButton(
+                                "Guardar",
+                                onClick = {
+                                    runCatching { db.acceptIncomingChange(change.seq) }.fold(
+                                        onSuccess = {
+                                            incomingMessage = "Cambio guardado."
+                                            onIncomingChanged()
+                                        },
+                                        onFailure = { error ->
+                                            incomingMessage = "No se pudo guardar: ${error.message ?: "error"}"
+                                        },
+                                    )
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                            SecondaryButton(
+                                "Descartar",
+                                onClick = {
+                                    runCatching { db.discardIncomingChange(change.seq) }.fold(
+                                        onSuccess = {
+                                            incomingMessage = "Cambio descartado; no volverá en la próxima sincronización."
+                                            onIncomingChanged()
+                                        },
+                                        onFailure = { error ->
+                                            incomingMessage = "No se pudo descartar: ${error.message ?: "error"}"
+                                        },
+                                    )
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                } else if (policy == "ask") {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "No hay cambios pendientes. Cuando el hub envíe algo, aparecerá aquí para que elijas Guardar o Descartar.",
+                        color = SolesMuted, fontSize = 11.sp, lineHeight = 16.sp,
+                    )
+                }
+                if (incomingMessage.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(incomingMessage, color = SolesAccent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        SolesCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp)) {
                 Text("Apoyar SOLES", style = MaterialTheme.typography.titleLarge, color = SolesInk)
                 Spacer(Modifier.height(4.dp))
                 Text("Es gratis y sin anuncios. Si te sirve, puedes apoyar el proyecto con Ko-fi o un QR. ¡Gracias!", color = SolesMuted, fontSize = 12.sp, lineHeight = 18.sp)
@@ -876,6 +1027,23 @@ private fun SettingsScreen(
                             onClick = { openSupportQrInYape(context) },
                             modifier = Modifier.fillMaxWidth().testTag("open-support-qr"),
                         )
+                        SecondaryButton(
+                            "Descargar QR",
+                            onClick = {
+                                val legacyPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                                    context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+                                if (legacyPermission) {
+                                    qrPermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                                } else {
+                                    supportMessage = if (downloadSupportQr(context)) {
+                                        "QR guardado en Pictures/SOLES."
+                                    } else {
+                                        "No se pudo guardar el QR."
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("download-support-qr"),
+                        )
                         Text(
                             "Ko-fi · eddydktslorp",
                             color = SolesAccent,
@@ -884,6 +1052,10 @@ private fun SettingsScreen(
                             modifier = Modifier.clickable { uriHandler.openUri(SOLES_SUPPORT_URL) }.padding(vertical = 4.dp),
                         )
                     }
+                }
+                if (supportMessage.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(supportMessage, color = SolesAccent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

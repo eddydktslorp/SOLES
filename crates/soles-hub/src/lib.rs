@@ -3,6 +3,12 @@
 //! Es un servidor HTTP pequeño que ordena operaciones y guarda el libro canónico.
 //! La v0.1 usa un token compartido y HTTP: es un transporte de desarrollo/alpha
 //! para la red local. TLS con huella fijada está especificado para la beta.
+//!
+//! Regla de conflicto: no es un LWW silencioso. El hub valida la versión
+//! esperada de cada operación; una escritura obsoleta se rechaza como conflicto
+//! y el cliente conserva la suya. Los borrados viajan como tombstones
+//! (`deleted: true`), de modo que un dispositivo que vuelve a conectarse no
+//! resucita filas borradas.
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -53,6 +59,34 @@ fn json_response(request: Request, status: u16, value: &Value) {
     let _ = request.respond(response);
 }
 
+fn json_response_with_etag(request: Request, status: u16, value: &Value, etag: &str) {
+    let body = serde_json::to_vec(value).unwrap_or_else(|_| b"{\"error\":\"serializacion\"}".to_vec());
+    let content_type = Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap();
+    let cache = Header::from_bytes("Cache-Control", "no-store").unwrap();
+    let etag_header = Header::from_bytes("ETag", etag.as_bytes()).unwrap();
+    let response = Response::from_data(body)
+        .with_status_code(StatusCode(status))
+        .with_header(content_type)
+        .with_header(cache)
+        .with_header(etag_header);
+    let _ = request.respond(response);
+}
+
+fn query_since(raw_url: &str) -> Result<i64, ()> {
+    let Some((_, query)) = raw_url.split_once('?') else {
+        return Ok(0);
+    };
+    for pair in query.split('&') {
+        if let Some(value) = pair.strip_prefix("since=") {
+            return value
+                .parse::<i64>()
+                .map_err(|_| ())
+                .and_then(|since| if since >= 0 { Ok(since) } else { Err(()) });
+        }
+    }
+    Ok(0)
+}
+
 fn header_value<'a>(request: &'a Request, name: &'static str) -> Option<&'a str> {
     request
         .headers()
@@ -74,7 +108,8 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
 
 fn handle_request(mut request: Request, store: &mut Store, token: &str) {
     let method = request.method().clone();
-    let url = request.url().split('?').next().unwrap_or("").to_string();
+    let raw_url = request.url().to_string();
+    let url = raw_url.split('?').next().unwrap_or("").to_string();
     match (method, url.as_str()) {
         (Method::Get, "/api/ping") => {
             json_response(request, 200, &json!({
@@ -83,6 +118,47 @@ fn handle_request(mut request: Request, store: &mut Store, token: &str) {
                 "protocol": 1,
                 "auth_required": true
             }));
+        }
+        (Method::Get, "/api/changes") => {
+            let supplied = header_value(&request, "X-Soles-Token").unwrap_or("");
+            if !constant_time_eq(supplied, token) {
+                json_response(request, 401, &json!({"error": "token_requerido"}));
+                return;
+            }
+            let since = match query_since(&raw_url) {
+                Ok(value) => value,
+                Err(()) => {
+                    json_response(request, 400, &json!({"error": "since_invalido"}));
+                    return;
+                }
+            };
+            let limit = 200usize;
+            let mut changes = match store.pull_changes(since, limit + 1) {
+                Ok(changes) => changes,
+                Err(error) => {
+                    json_response(request, 500, &json!({"error": error.to_string()}));
+                    return;
+                }
+            };
+            let has_more = changes.len() > limit;
+            if has_more {
+                changes.truncate(limit);
+            }
+            let cursor = changes.last().map(|change| change.seq).unwrap_or(since).max(since);
+            let etag = format!("\"soles-{since}-{cursor}-{has_more}\"");
+            if header_value(&request, "If-None-Match").map(|value| value.trim() == etag).unwrap_or(false) {
+                let response = Response::empty(StatusCode(304))
+                    .with_header(Header::from_bytes("ETag", etag.as_bytes()).unwrap())
+                    .with_header(Header::from_bytes("Cache-Control", "no-store").unwrap());
+                let _ = request.respond(response);
+                return;
+            }
+            let body = json!({
+                "cursor": cursor,
+                "changes": changes,
+                "has_more": has_more
+            });
+            json_response_with_etag(request, 200, &body, &etag);
         }
         (Method::Post, "/api/sync") => {
             let supplied = header_value(&request, "X-Soles-Token").unwrap_or("");
@@ -200,6 +276,77 @@ mod tests {
         let status = head.split_whitespace().nth(1).unwrap().parse::<u16>().unwrap();
         let value = serde_json::from_str(body).unwrap_or(Value::Null);
         (status, value)
+    }
+
+    fn get_changes(
+        addr: SocketAddr,
+        path: &str,
+        token: Option<&str>,
+        if_none_match: Option<&str>,
+    ) -> (u16, Option<String>, Value) {
+        let mut stream = TcpStream::connect(addr).unwrap();
+        let auth = token.map(|t| format!("X-Soles-Token: {t}\r\n")).unwrap_or_default();
+        let conditional = if_none_match
+            .map(|tag| format!("If-None-Match: {tag}\r\n"))
+            .unwrap_or_default();
+        let request = format!(
+            "GET {path} HTTP/1.1\r\nHost: {addr}\r\n{auth}{conditional}Connection: close\r\n\r\n"
+        );
+        stream.write_all(request.as_bytes()).unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        let (head, body) = response.split_once("\r\n\r\n").unwrap();
+        let status = head.split_whitespace().nth(1).unwrap().parse::<u16>().unwrap();
+        let etag = head
+            .lines()
+            .find(|line| line.to_ascii_lowercase().starts_with("etag:"))
+            .map(|line| line.split_once(':').unwrap().1.trim().to_string());
+        (status, etag, serde_json::from_str(body).unwrap_or(Value::Null))
+    }
+
+    #[test]
+    fn conditional_get_returns_304_until_a_change_arrives() {
+        let hub_db = temp("etag-hub");
+        let phone_db = temp("etag-phone");
+        let token = "test-etag-123";
+        let handle = spawn(&hub_db, "127.0.0.1", 0, token).unwrap();
+        let addr = handle.addr;
+
+        let (status, _, _) = get_changes(addr, "/api/changes?since=0", None, None);
+        assert_eq!(status, 401);
+        let (status, first_tag, body) = get_changes(addr, "/api/changes?since=0", Some(token), None);
+        assert_eq!(status, 200);
+        assert_eq!(body["cursor"], 0);
+        assert_eq!(body["changes"].as_array().unwrap().len(), 0);
+        let first_tag = first_tag.expect("el hub debe devolver ETag");
+        let (status, cached_tag, _) = get_changes(addr, "/api/changes?since=0", Some(token), Some(&first_tag));
+        assert_eq!(status, 304);
+        assert_eq!(cached_tag.as_deref(), Some(first_tag.as_str()));
+
+        let mut phone = Store::open(&phone_db).unwrap();
+        phone.create_account("Efectivo", "cash", "PEN", 50000).unwrap();
+        let request = SyncRequest {
+            device_id: phone.device_id().into(),
+            since: 0,
+            ops: phone.pending_ops().unwrap(),
+        };
+        let (status, _) = http(addr, "POST", "/api/sync", Some(token), &serde_json::to_string(&request).unwrap());
+        assert_eq!(status, 200);
+
+        let (status, next_tag, body) = get_changes(addr, "/api/changes?since=0", Some(token), Some(&first_tag));
+        assert_eq!(status, 200);
+        assert_eq!(body["changes"].as_array().unwrap().len(), 1);
+        let next_tag = next_tag.expect("ETag tras un cambio");
+        assert_ne!(next_tag, first_tag);
+        let (status, _, body) = get_changes(addr, "/api/changes?since=1", Some(token), None);
+        assert_eq!(status, 200);
+        assert_eq!(body["changes"].as_array().unwrap().len(), 0);
+        let (_, tail_tag, _) = get_changes(addr, "/api/changes?since=1", Some(token), None);
+        let (status, _, _) = get_changes(addr, "/api/changes?since=1", Some(token), tail_tag.as_deref());
+        assert_eq!(status, 304);
+        let (status, _, _) = get_changes(addr, "/api/changes?since=malo", Some(token), None);
+        assert_eq!(status, 400);
+        handle.stop();
     }
 
     #[test]

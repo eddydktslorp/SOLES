@@ -13,6 +13,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.json.JSONArray
+import org.json.JSONObject
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -225,17 +227,53 @@ class LedgerDatabaseTest {
         val upgraded = LedgerDatabase(context)
         try {
             val readable = upgraded.readableDatabase
-            assertEquals(2, readable.version)
+            assertEquals(3, readable.version)
             readable.rawQuery("SELECT deleted FROM accounts WHERE id='a1'", null).use { c ->
                 assertTrue(c.moveToFirst())
                 assertEquals(0, c.getInt(0))
             }
             readable.rawQuery("SELECT value FROM meta WHERE key='schema_version'", null).use { c ->
                 assertTrue(c.moveToFirst())
-                assertEquals("2", c.getString(0))
+                assertEquals("3", c.getString(0))
             }
         } finally {
             upgraded.close()
         }
+    }
+
+    @Test
+    fun incomingChangesCanBeAcceptedOrDiscardedWithoutResurrecting() {
+        fun remoteAccount(id: String, name: String, opId: String): JSONArray = JSONArray().put(
+            JSONObject()
+                .put("seq", 99).put("op_id", opId).put("entity", "account").put("entity_id", id)
+                .put("base_version", 0).put("new_version", 1).put("created_at", "2027-01-01T00:00:00Z")
+                .put(
+                    "payload",
+                    JSONObject().put("id", id).put("name", name).put("kind", "cash").put("currency", "PEN")
+                        .put("opening_balance_minor", 0).put("archived", false).put("deleted", false)
+                        .put("version", 1).put("updated_at", "2027-01-01T00:00:00Z"),
+                ),
+        )
+
+        val accept = remoteAccount("remote-ok", "Cuenta remota", "incoming-ok")
+        assertEquals(1, db.stageIncomingChanges(accept))
+        assertEquals(1, db.pendingIncomingCount())
+        assertFalse(db.accountsWithBalances().any { it.account.id == "remote-ok" })
+        assertEquals("Cuenta · Cuenta remota", db.pendingIncoming().single().label)
+        val seq = db.pendingIncoming().single().seq
+        assertEquals(1, db.acceptIncomingChange(seq))
+        assertEquals(0, db.pendingIncomingCount())
+        assertTrue(db.accountsWithBalances().any { it.account.id == "remote-ok" })
+        assertEquals(0, db.applyRemoteChanges(accept))
+
+        val discard = remoteAccount("remote-no", "No quiero esta", "incoming-no")
+        assertEquals(1, db.stageIncomingChanges(discard))
+        val discardSeq = db.pendingIncoming().single().seq
+        assertTrue(db.discardIncomingChange(discardSeq))
+        assertEquals(0, db.pendingIncomingCount())
+        assertFalse(db.accountsWithBalances().any { it.account.id == "remote-no" })
+        // El hub puede reenviar la misma operación: descartarla es persistente.
+        assertEquals(0, db.applyRemoteChanges(discard))
+        assertEquals(0, db.stageIncomingChanges(discard))
     }
 }

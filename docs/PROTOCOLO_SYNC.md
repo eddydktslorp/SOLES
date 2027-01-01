@@ -14,6 +14,20 @@ Abierto, sin autenticación. Sirve para comprobar que el hub responde.
 {"app":"soles","version":"1.0.0","protocol":1,"auth_required":true}
 ```
 
+### `GET /api/changes?since=N`
+
+Requiere `X-Soles-Token`. Es la variante condicional de lectura: no escribe ni procesa `ops`. `since` debe ser un entero ≥ 0; si no, responde `400`.
+
+```json
+{
+  "cursor": 14,
+  "changes": [],
+  "has_more": false
+}
+```
+
+Devuelve hasta 200 cambios con `seq > since`, ordenados por la secuencia del log del hub. La respuesta incluye `ETag: "soles-{since}-{cursor}-{has_more}"`. Si el cliente envía ese valor en `If-None-Match` y no hay cambios en el tramo, el hub responde `304 Not Modified` con el mismo `ETag` y sin cuerpo; por eso el cliente debe conservar también el `since` que produjo el sello. Sin token la respuesta es `401`; sin cambios pero con sello distinto, `200` con `changes: []`.
+
 ### `POST /api/sync`
 
 Requiere `X-Soles-Token` y `Content-Type: application/json`.
@@ -109,6 +123,15 @@ El orden de los cambios es el del log del hub, **no** el reloj de los dispositiv
 
 El cliente conserva su cola si no hay red. La UI no bloquea el registro por una sincronización fallida.
 
+### Cliente Android 1.0.0: ETag, cola entrante y política
+
+1. Primero completa la cola con `POST /api/sync` (pasos 2–5). Este POST sigue siendo la ruta de escritura; el `GET /api/changes` posterior solo lee.
+2. Para leer, envía `If-None-Match` con `changes_etag` guardado en `meta`. Un `304` no trae cambios y termina la página. Un `200` trae `cursor`, `changes`, `has_more` y un `ETag` nuevo; el cliente guarda el sello solo cuando la página se aplica o se encola con «Preguntar».
+3. Política **Guardar automático**: aplica cada cambio en el orden recibido como hasta ahora y registra `op_id` para que el eco no se duplique.
+4. Política **Preguntar**: inserta el cambio en la tabla local `incoming` (`op_id` único, `entity`, `label` legible y `payload`), sin aplicarlo ni mover `last_sync_seq` ni el `ETag`. La UI de Ajustes muestra la cola y el contador de la pestaña; **Guardar** aplica el payload con las reglas de versión y **Descartar** borra la fila y añade su `op_id` a los descartados para que el hub no lo resucite. Un `pending` en la respuesta indica cuántos esperan decisión.
+5. Política **Desactivar**: no aplica cambios ni guarda el cursor/ETag, pero mantiene el POST de la cola y las lecturas condicionales. Si el usuario reactiva la política, el hub vuelve a ofrecer lo que no se había aplicado.
+6. Si hay cambios en espera y la app no está visible, `SyncNotifier` puede mostrar una notificación local; antes el usuario debe conceder `POST_NOTIFICATIONS` (Android 13+). No hay servicio en segundo plano: la notificación no se vuelve a comprobar hasta otra sincronización o apertura.
+
 ## 5. Payloads por entidad
 
 ### `account`
@@ -183,9 +206,10 @@ Las 9 categorías base son locales y no viajan. Crear una categoría propia gene
 
 - Las 9 categorías base tienen IDs fijos; las categorías propias se sincronizan como `category`. Todavía no se pueden editar ni eliminar.
 - No hay resolución de conflictos en la UI; solo el aviso del número de conflictos.
+- No hay «last write wins» silencioso: el hub rechaza con conflicto una operación con versión anterior y conserva el payload canónico. La fusión o elección manual de versiones sigue pendiente.
+- El cliente Android limita el pull a 10 páginas por sincronización (2.000 cambios). Si hay más, la siguiente sincronización continúa desde el cursor guardado. El `ETag` se guarda en `meta` como `changes_etag`; el cursor es `last_sync_seq`.
 - No hay borrado físico de entidades; las lápidas viajan como `deleted=true`. Borrar una cuenta retira en cascada sus movimientos activos (también las transferencias, de ambas cuentas) y esa cascada se reproduce en el hub y en los demás dispositivos.
 - El token no expira ni está atado a un dispositivo; es una credencial compartida de la red local.
 - No hay TLS, QR ni cifrado de la base. No exponer el puerto a Internet.
-- El cliente Android limita el pull a 10 páginas por sincronización (2.000 cambios). Si hay más, la siguiente sincronización continúa desde el cursor guardado.
 
-Las pruebas que cubren estas reglas están descritas en [PRUEBAS.md](PRUEBAS.md): `soles-hub` prueba ping, auth, push, pull, idempotencia y conflicto; `SyncClientE2ETest` usa el hub Rust real desde Android.
+Las pruebas que cubren estas reglas están descritas en [PRUEBAS.md](PRUEBAS.md): `soles-hub` prueba ping, auth, push, pull, idempotencia, ETag/304 y conflicto; `SyncClientE2ETest` usa el hub Rust real desde Android.

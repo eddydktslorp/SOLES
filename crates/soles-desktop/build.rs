@@ -7,7 +7,7 @@ fn main() {
         resource.set("FileDescription", "SOLES · Tu dinero, sin vueltas");
         resource.set("ProductVersion", env!("CARGO_PKG_VERSION"));
         resource.set("CompanyName", "eddydktslorp");
-        resource.set("LegalCopyright", "Copyright (c) 2026 eddydktslorp");
+        resource.set("LegalCopyright", "Copyright (c) 2027 eddydktslorp");
         resource
             .compile()
             .expect("no se pudo incrustar el icono y los metadatos de Windows");

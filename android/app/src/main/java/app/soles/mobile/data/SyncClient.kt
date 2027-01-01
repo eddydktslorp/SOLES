@@ -11,6 +11,7 @@ data class SyncSummary(
     val received: Int,
     val conflicts: Int,
     val cursor: Long,
+    val pending: Int = 0,
 )
 
 /**
@@ -22,36 +23,89 @@ data class SyncSummary(
  */
 object SyncClient {
     @Throws(IOException::class)
-    fun sync(repo: LedgerDatabase, baseUrl: String, token: String): SyncSummary {
+    fun sync(repo: LedgerDatabase, baseUrl: String, token: String, incomingPolicy: String = "auto"): SyncSummary {
         val base = baseUrl.trim().trimEnd('/')
         if (base.isEmpty()) throw IOException("Escribe la dirección del hub")
         if (token.isBlank()) throw IOException("Escribe el token del hub")
         var cursor = repo.lastSyncSeq()
         var sent = 0
         var received = 0
+        var pendingCount = 0
         var conflicts = 0
-        var first = true
+        val pending = JSONObject()
+            .put("device_id", repo.deviceId())
+            .put("since", cursor)
+            .put("ops", repo.pendingOps())
+        val push = postJson("$base/api/sync", token, pending.toString())
+        val applied = push.optJSONArray("applied") ?: JSONArray()
+        val ids = (0 until applied.length()).map { applied.getString(it) }
+        sent += ids.size
+        repo.markOpsSynced(ids)
+        conflicts += (push.optJSONArray("conflicts") ?: JSONArray()).length()
+
+        // El POST solo envía la cola. La descarga usa GET condicional: si el
+        // ETag coincide, el hub responde 304 y no se reenvía la página.
         var rounds = 0
         while (rounds < 10) {
             rounds++
-            val request = JSONObject()
-                .put("device_id", repo.deviceId())
-                .put("since", cursor)
-                .put("ops", if (first) repo.pendingOps() else JSONArray())
-            val response = postJson("$base/api/sync", token, request.toString())
-            val applied = response.optJSONArray("applied") ?: JSONArray()
-            val ids = (0 until applied.length()).map { applied.getString(it) }
-            sent += ids.size
-            repo.markOpsSynced(ids)
-            conflicts += (response.optJSONArray("conflicts") ?: JSONArray()).length()
-            val changes = response.optJSONArray("changes") ?: JSONArray()
-            received += repo.applyRemoteChanges(changes)
-            cursor = response.optLong("cursor", cursor).coerceAtLeast(cursor)
+            val page = getChanges(base, token, cursor, repo.lastChangesEtag()) ?: break
+            // Desactivar no corta el sondeo, pero tampoco avanza el cursor ni
+            // el ETag: al reactivarlo deben llegar los cambios del hub.
+            if (incomingPolicy == "off") break
+            val changes = page.body.optJSONArray("changes") ?: JSONArray()
+            when (incomingPolicy) {
+                "ask" -> pendingCount += repo.stageIncomingChanges(changes)
+                else -> received += repo.applyRemoteChanges(changes)
+            }
+            cursor = page.body.optLong("cursor", cursor).coerceAtLeast(cursor)
             repo.setLastSyncSeq(cursor)
-            first = false
-            if (!response.optBoolean("has_more", false)) break
+            page.etag?.takeIf { it.isNotBlank() }?.let { repo.setLastChangesEtag(it) }
+            if (!page.body.optBoolean("has_more", false)) break
         }
-        return SyncSummary(sent = sent, received = received, conflicts = conflicts, cursor = cursor)
+        return SyncSummary(sent = sent, received = received, conflicts = conflicts, cursor = cursor, pending = pendingCount)
+    }
+
+    private data class ChangesPage(val body: JSONObject, val etag: String?)
+
+    @Throws(IOException::class)
+    private fun getChanges(base: String, token: String, since: Long, etag: String): ChangesPage? {
+        val url = try {
+            URL("$base/api/changes?since=$since")
+        } catch (error: Exception) {
+            throw IOException("Dirección del hub no válida", error)
+        }
+        if (url.protocol != "http" && url.protocol != "https") {
+            throw IOException("La dirección debe empezar por http:// o https://")
+        }
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 5000
+            readTimeout = 12000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("X-Soles-Token", token.trim())
+            if (etag.isNotBlank()) setRequestProperty("If-None-Match", etag)
+        }
+        return try {
+            val status = connection.responseCode
+            if (status == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                null
+            } else {
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) {
+                    val reason = runCatching { JSONObject(text).optString("error") }.getOrNull().orEmpty()
+                    throw IOException(if (status == 401) "Token rechazado por el hub" else "El hub respondió $status ${reason}".trim())
+                }
+                val body = try { JSONObject(text) } catch (error: Exception) { throw IOException("Respuesta del hub no válida", error) }
+                ChangesPage(body, connection.getHeaderField("ETag"))
+            }
+        } catch (error: IOException) {
+            throw error
+        } catch (error: Exception) {
+            throw IOException("No se pudo conectar con el hub: ${error.message ?: "error de red"}", error)
+        } finally {
+            connection.disconnect()
+        }
     }
 
     @Throws(IOException::class)
@@ -92,4 +146,3 @@ object SyncClient {
         }
     }
 }
-

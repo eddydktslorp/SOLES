@@ -86,30 +86,69 @@ fun openSupportQrInYape(context: Context): Boolean {
     return false
 }
 
-/** En Android 10+ no hace falta permiso para añadir la imagen a Pictures/SOLES. */
+/**
+ * Descarga el QR a la galería del usuario. En Android 10+ usa MediaStore sin
+ * permisos; en Android 8–9 la interfaz pide WRITE_EXTERNAL_STORAGE al pulsar.
+ */
+fun downloadSupportQr(context: Context): Boolean {
+    val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.apoyo_qr) ?: return false
+    return try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            saveSupportQrToGallery(context, bitmap)
+        } else {
+            saveSupportQrToLegacyGallery(context, bitmap)
+        }
+    } finally {
+        bitmap.recycle()
+    }
+}
+
+/** Versión para el botón que abre Yape: en Android 8–9 no se pide permiso aquí. */
 private fun saveSupportQrToGallery(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
     val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.apoyo_qr) ?: return false
+    return try {
+        saveSupportQrToGallery(context, bitmap)
+    } finally {
+        bitmap.recycle()
+    }
+}
+
+private fun saveSupportQrToGallery(context: Context, bitmap: Bitmap): Boolean {
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, "soles-apoyo-qr.png")
         put(MediaStore.Images.Media.MIME_TYPE, "image/png")
         put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/SOLES")
         put(MediaStore.Images.Media.IS_PENDING, 1)
     }
-    return try {
-        runCatching {
-            val resolver = context.contentResolver
-            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                ?: error("Sin salida para la imagen")
-            resolver.openOutputStream(uri)?.use { output ->
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
-            } ?: error("Sin salida para la imagen")
-            values.clear()
-            values.put(MediaStore.Images.Media.IS_PENDING, 0)
-            resolver.update(uri, values, null, null)
-            true
-        }.getOrDefault(false)
-    } finally {
-        bitmap.recycle()
+    return runCatching {
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: error("Sin salida para la imagen")
+        resolver.openOutputStream(uri)?.use { output ->
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+        } ?: error("Sin salida para la imagen")
+        values.clear()
+        values.put(MediaStore.Images.Media.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
+        true
+    }.getOrDefault(false)
+}
+
+@Suppress("DEPRECATION")
+private fun saveSupportQrToLegacyGallery(context: Context, bitmap: Bitmap): Boolean {
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, "soles-apoyo-qr.png")
+        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        put(MediaStore.Images.Media.DATE_ADDED, System.currentTimeMillis() / 1000)
     }
+    return runCatching {
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: error("Sin salida para la imagen")
+        resolver.openOutputStream(uri)?.use { output ->
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+        } ?: error("Sin salida para la imagen")
+        true
+    }.getOrDefault(false)
 }

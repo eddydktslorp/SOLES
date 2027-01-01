@@ -151,6 +151,7 @@ class ScreenshotSmokeTest {
         compose.waitForIdle()
         compose.onNodeWithText("Ko-fi · eddydktslorp").performScrollTo().assertExists()
         compose.onNodeWithText("Abrir QR en Yape").assertExists()
+        compose.onNodeWithText("Descargar QR").assertExists()
         compose.onNodeWithContentDescription("Código QR de apoyo").assertExists()
         compose.onNodeWithText("Número para transferencia").assertDoesNotExist()
         capture("06-apoyo")

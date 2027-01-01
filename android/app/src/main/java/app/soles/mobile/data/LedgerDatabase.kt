@@ -32,7 +32,9 @@ import java.util.UUID
  * los mismos que usa `soles-core` en Rust para que el hub y Android hablen el
  * mismo protocolo JSON.
  */
-class LedgerDatabase(context: Context) : SQLiteOpenHelper(context.applicationContext, "soles.db", null, 2) {
+data class PendingIncoming(val seq: Long, val entity: String, val label: String)
+
+class LedgerDatabase(context: Context) : SQLiteOpenHelper(context.applicationContext, "soles.db", null, 3) {
     init {
         setWriteAheadLoggingEnabled(true)
     }
@@ -79,6 +81,10 @@ class LedgerDatabase(context: Context) : SQLiteOpenHelper(context.applicationCon
                 synced INTEGER NOT NULL DEFAULT 0
             );
             CREATE INDEX idx_outbox_synced ON outbox(synced, seq);
+            CREATE TABLE incoming (
+                seq INTEGER PRIMARY KEY AUTOINCREMENT, op_id TEXT NOT NULL UNIQUE,
+                entity TEXT NOT NULL, label TEXT NOT NULL, payload TEXT NOT NULL
+            );
             """.trimIndent()
         for (statement in schema.split(';')) {
             if (statement.isNotBlank()) db.execSQL(statement)
@@ -95,6 +101,13 @@ class LedgerDatabase(context: Context) : SQLiteOpenHelper(context.applicationCon
         // DEFAULT mantienen intactos los datos existentes.
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE accounts ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 3) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS incoming (" +
+                    "seq INTEGER PRIMARY KEY AUTOINCREMENT, op_id TEXT NOT NULL UNIQUE, " +
+                    "entity TEXT NOT NULL, label TEXT NOT NULL, payload TEXT NOT NULL)",
+            )
         }
     }
 
@@ -117,7 +130,7 @@ class LedgerDatabase(context: Context) : SQLiteOpenHelper(context.applicationCon
             )
         }
         db.execSQL(
-            "INSERT INTO meta (key,value) VALUES ('schema_version','2') " +
+            "INSERT INTO meta (key,value) VALUES ('schema_version','3') " +
                 "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
         )
         val device = queryMeta(db, "device_id")
@@ -138,6 +151,13 @@ class LedgerDatabase(context: Context) : SQLiteOpenHelper(context.applicationCon
         writableDatabase.execSQL(
             "INSERT INTO meta (key,value) VALUES ('last_sync_seq',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
             arrayOf(seq.toString()),
+        )
+    }
+    fun lastChangesEtag(): String = queryMeta(writableDatabase, "changes_etag") ?: ""
+    fun setLastChangesEtag(etag: String) {
+        writableDatabase.execSQL(
+            "INSERT INTO meta (key,value) VALUES ('changes_etag',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            arrayOf(etag),
         )
     }
 
@@ -705,6 +725,93 @@ class LedgerDatabase(context: Context) : SQLiteOpenHelper(context.applicationCon
             }
         }
         return applied
+    }
+
+    private fun incomingLabel(entity: String, payload: JSONObject): String = when (entity) {
+        "account" -> "Cuenta · ${payload.optString("name", "sin nombre")}"
+        "transaction" -> "Movimiento · ${payload.optString("note", "sin nota")}"
+        "category" -> "Categoría · ${payload.optString("name", "sin nombre")}"
+        "budget" -> "Presupuesto · ${payload.optString("month", "sin mes")}"
+        else -> entity
+    }
+
+    /**
+     * Guarda cambios entrantes para que la persona decida con Guardar o
+     * Descartar. El cursor del hub avanza, así que los pendientes sobreviven
+     * aunque se cierre la app. Descartar registra el op_id como aplicado para
+     * que un reenvío del hub no lo resucite.
+     */
+    fun stageIncomingChanges(changes: JSONArray): Int {
+        val db = writableDatabase
+        var staged = 0
+        db.beginTransaction()
+        try {
+            for (i in 0 until changes.length()) {
+                val change = changes.getJSONObject(i)
+                val opId = change.getString("op_id")
+                val entity = change.getString("entity")
+                val entityId = change.getString("entity_id")
+                if (opsExists(db, opId)) continue
+                if (change.getInt("new_version") <= currentVersion(db, entity, entityId)) continue
+                val payload = change.getJSONObject("payload")
+                val row = ContentValues().apply {
+                    put("op_id", opId)
+                    put("entity", entity)
+                    put("label", incomingLabel(entity, payload))
+                    put("payload", change.toString())
+                }
+                if (db.insertWithOnConflict("incoming", null, row, SQLiteDatabase.CONFLICT_IGNORE) != -1L) staged++
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return staged
+    }
+
+    fun pendingIncoming(limit: Int = 20): List<PendingIncoming> {
+        val list = mutableListOf<PendingIncoming>()
+        readableDatabase.rawQuery("SELECT seq,entity,label FROM incoming ORDER BY seq LIMIT ?", arrayOf(limit.toString())).use { c ->
+            while (c.moveToNext()) list.add(PendingIncoming(c.getLong(0), c.getString(1), c.getString(2)))
+        }
+        return list
+    }
+
+    fun pendingIncomingCount(): Int =
+        readableDatabase.rawQuery("SELECT COUNT(*) FROM incoming", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
+    fun acceptIncomingChange(seq: Long): Int {
+        val change = readableDatabase.rawQuery("SELECT payload FROM incoming WHERE seq=?", arrayOf(seq.toString())).use { c ->
+            if (c.moveToFirst()) JSONObject(c.getString(0)) else return 0
+        }
+        val applied = applyRemoteChanges(JSONArray().put(change))
+        writableDatabase.delete("incoming", "seq=?", arrayOf(seq.toString()))
+        return applied
+    }
+
+    fun discardIncomingChange(seq: Long): Boolean {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val change = db.rawQuery("SELECT payload FROM incoming WHERE seq=?", arrayOf(seq.toString())).use { c ->
+                if (c.moveToFirst()) JSONObject(c.getString(0)) else null
+            } ?: return false
+            val opId = change.getString("op_id")
+            if (!opsExists(db, opId)) {
+                val entity = change.getString("entity")
+                val payload = change.getJSONObject("payload")
+                logOutbox(
+                    db, entity, change.getString("entity_id"), change.optInt("base_version", 0),
+                    change.getInt("new_version"), payload, createdAt = change.optString("created_at", nowIso()),
+                    opId = opId, synced = true,
+                )
+            }
+            db.delete("incoming", "seq=?", arrayOf(seq.toString()))
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
     }
 
     private fun nullableText(payload: JSONObject, key: String): String? =

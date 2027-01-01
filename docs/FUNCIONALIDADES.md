@@ -45,6 +45,11 @@ La siguiente tabla diferencia lo **implementado y probado** de lo que es solo un
 | Outbox persistente y versión por entidad | Sí | Sí | Implementado |
 | Hub HTTP local con token | Rust (`soles-hub`) + embebido en escritorio | Cliente | Implementado (HTTP local sin TLS) |
 | Orden por secuencia del hub, idempotencia y conflicto visible | Rust | Android muestra conteo | Parcial: falta UI de resolución |
+| Lectura condicional `GET /api/changes` con `ETag`/`304` | — | Sí (guarda `changes_etag`) | Implementado en hub y Android; escritorio sigue con `/api/sync` |
+| Política de cambios entrantes: Guardar, Preguntar o Desactivar | — | Ajustes → Cambios entrantes | Implementado; «Preguntar» guarda en cola `incoming` con Guardar/Descartar |
+| Notificación local de cambios en espera | — | `SyncNotifier`, solo con permiso | Implementado; sin servicio en segundo plano |
+| Inicio automático opcional en Windows | Ajustes → casilla `HKCU\...\Run` + `--start-minimized` | — | Implementado; arranca minimizado, sin icono de bandeja |
+| Apoyo con QR: abrir en Yape / descargar PNG | Abrir visor y Descargar QR | Abrir QR en Yape y Descargar QR | Implementado; no se muestra número ni nombre |
 | Datos de ejemplo | Botón / `SOLES_DEMO=1` | Botón en vacío/Ajustes | Implementado |
 | Cifrado de base local, TLS con huella fijada y QR | — | — | Planificado v0.2 |
 | Editar cuentas/movimientos desde la UI | — | — | Planificado v0.2 |
@@ -126,6 +131,12 @@ La pestaña **Movimientos** muestra hasta 250 movimientos recientes, con búsque
 **Android → Ajustes → Sincronizar con tu PC:** URL (`http://10.0.2.2:8787` en Emulator; IP Wi-Fi en un equipo físico), token y “Guardar y sincronizar”. La app envía el outbox, aplica los cambios del hub, guarda el cursor y muestra cuántos enviados/recibidos/conflictos hubo. La UI no permite aún escoger entre dos versiones cuando hay conflicto: solo informa que requiere revisión. El contrato exacto está en [PROTOCOLO_SYNC.md](PROTOCOLO_SYNC.md).
 
 Las categorías personalizadas y las lápidas de cuentas borradas forman parte del mismo protocolo. El hub aplica las operaciones de categoría de forma idempotente y, al borrar una cuenta, retira en cascada sus movimientos activos para que el resto de dispositivos converja.
+
+**Lectura condicional y cambios entrantes:** tras enviar el outbox, Android consulta `GET /api/changes?since=…` con `If-None-Match`; si el hub responde `304`, no hay nada nuevo y no se gasta una página. En **Ajustes → Cambios entrantes** se elige **Guardar automático** (aplica al recibir), **Preguntar** (guarda cada cambio en una cola local; la pestaña Ajustes muestra un contador y cada elemento ofrece Guardar o Descartar) o **Desactivar** (no aplica ni avanza cursor/ETag, pero el envío y el sondeo continúan; al reactivar llegan los pendientes). Si hay cambios esperando decisión y la app no está visible, se puede avisar con una notificación local, siempre que el usuario conceda el permiso; no hay sondeo en segundo plano. El escritorio no tiene esta política: su hub local refresca la pantalla y vuelve a aplicar cambios en la siguiente sincronización.
+
+### 4.8 Apoyo en Ajustes
+
+La tarjeta **Apoyar SOLES** muestra el QR recortado y el enlace a Ko-fi; no muestra el nombre ni el número del destinatario. En Android, **Abrir QR en Yape** pasa el PNG a Yape mediante un intent de imagen; si esa versión de Yape no lo acepta, guarda el QR en la galería y abre Yape con un aviso para escogerlo desde el escáner. **Descargar QR** guarda el PNG en `Pictures/SOLES`. En escritorio no hay Yape para Windows: el botón abre el PNG en el visor predeterminado y **Descargar QR** lo guarda en `Pictures\SOLES`. El apoyo es siempre voluntario y no bloquea ninguna función.
 
 ## 5. Mejoras concretas frente a las apps estudiadas
 
