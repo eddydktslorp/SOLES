@@ -1381,7 +1381,7 @@ impl SolesApp {
             if close { self.update_available = None; }
             if install {
                 self.update_available = None;
-                if let Err(error) = self_update::install_update(&update.url) {
+                if let Err(error) = self_update::install_update(&update) {
                     self.notify(error, true);
                 }
             }

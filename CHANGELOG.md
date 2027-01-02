@@ -9,7 +9,7 @@ Primera versión estable. Escritorio Windows, app Android y hub local; todo grat
 ### Añadido
 
 - **Icono propio en ambas builds**: el APK usa un icono adaptativo con el Inti y el ejecutable de Windows lo lleva incrustado como icono de archivo y de ventana.
-- **Actualizador desde Ajustes**: Android consulta GitHub Releases y abre la descarga del APK; escritorio consulta la última release y puede descargar el `.exe`, reemplazarse y reiniciarse.
+- **Actualizador desde Ajustes**: Android consulta GitHub Releases y abre la descarga del APK; escritorio consulta la última release y puede descargar el `.exe`, reemplazarse y reiniciarse. La revisión posterior añade la lectura de `updates.json`, la verificación SHA-256 y el fallback a la API de Releases.
 - **Tema Studio** como nombre y punto de entrada del tema visual oscuro, compartido por Android y escritorio.
 - **Apoyo económico opcional**: enlace a Ko-fi y tarjeta con el QR de Yape recortado, sin nombre ni textos externos. En Android, el botón **Abrir QR en Yape** comparte la imagen con Yape y, si esa versión no la recibe, la guarda en la galería y abre Yape para elegirla. En escritorio, el botón abre el PNG en el visor predeterminado. La interfaz y la documentación no muestran ningún número de teléfono.
 - **Categorías propias** en Android y escritorio, con alta en línea desde el formulario de movimiento (“Otra categoría”→“Crear y usar”). Aparecen en la lista de categorías y se sincronizan como entidad `category`; el ID determinista evita duplicados entre dispositivos.
@@ -45,7 +45,9 @@ Primera versión estable. Escritorio Windows, app Android y hub local; todo grat
 - **Cambios entrantes:** en Ajustes de Android se elige Guardar automático, Preguntar o Desactivar. «Preguntar» guarda los cambios en `incoming` con Guardar/Descartar por cambio y un contador en la pestaña Ajustes; Descartar deja el `op_id` aplicado para que no vuelva a llegar. «Desactivar» no aplica ni mueve el cursor, pero el envío y el sondeo siguen; al reactivar llegan los cambios pendientes. Las notificaciones del sistema son opcionales y solo se muestran con permiso.
 - **Apoyo:** botón **Descargar QR** en ambas apps (Android lo guarda en `Pictures/SOLES` vía MediaStore; escritorio en `Pictures\SOLES`). En escritorio, Ajustes añade el inicio automático opcional en Windows (`HKCU\Run` con `--start-minimized`); Android no tiene inicio automático.
 - **Licencia y metadatos:** el año de copyright de LICENSE, NOTICE y el recurso de versión de Windows pasa a 2027; los textos de atribución se conservan.
-- **Pruebas:** 13 de núcleo + 1 de hub + 2 de escritorio; Android 19 activas (3 modelos + 9 base de datos + 7 UI), E2E opcional y capturas actualizadas. Se añadió la prueba Rust de ETag/304, pruebas Android de la cola entrante y de la pantalla de apoyo.
+- **Sincronización LWW:** el hub conserva la escritura más reciente por `updated_at`, desempata por `op_id`, registra recibos en `sync_receipts` y devuelve la versión canónica a los clientes. El esquema Rust sube a v3 para guardar los recibos; Android ya estaba en v3 por `incoming` y conserva ese esquema. Las pruebas cubren ganador, perdedor, empate y reenvío idempotente.
+- **Actualizador con integridad:** `scripts/package-release.py` publica `updates.json` y `SHA256SUMS.txt` junto a los binarios. Escritorio y Android verifican el SHA-256 antes de instalar u ofrecer la descarga; si faltan los metadatos, consultan la API de GitHub.
+- **Pruebas:** 14 de núcleo + 2 de hub + 4 de escritorio; Android 21 activas (3 modelos + 9 base de datos + 2 actualizador + 7 UI), E2E opcional y capturas actualizadas. Se añadieron pruebas Rust de LWW, del manifiesto y del rechazo de un hash incorrecto, además de dos pruebas JVM para el actualizador de Android.
 
 ## [0.1.0] — 2026-12-30
 

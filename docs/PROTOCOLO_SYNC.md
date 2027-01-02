@@ -100,11 +100,11 @@ Cada operación (`SyncOp`) tiene:
 
 Por cada operación, en este orden:
 
-1. **Idempotencia.** Si `op_id` ya existe en el log del hub, no se vuelve a aplicar; se devuelve en `applied`. Esto hace seguros los reintentos tras una caída de red.
-2. **Versión esperada.** Se lee la versión canónica de la entidad. Si no existe, es 0. Se exige `base_version == versión canónica` y `new_version == versión canónica + 1`.
-3. **Conflicto.** Si la versión no coincide, no se modifica nada: se añade a `conflicts` con `op_id`, entidad, `server_version`, `server_payload` y un motivo legible. El servidor conserva la versión canónica.
-4. **Validación.** `payload.id == entity_id`, `payload.version == new_version`; cada entidad valida importes, monedas, fechas, etc. Un payload inválido devuelve HTTP 422 y no se aplica.
-5. **Aplicación atómica.** En una transacción `BEGIN IMMEDIATE` se hace *upsert* de la entidad y se inserta la operación en el log canónico con el mismo `op_id`; el `seq` lo asigna SQLite (`AUTOINCREMENT`).
+1. **Idempotencia.** Si `op_id` ya existe en el log del hub o en `sync_receipts`, no se vuelve a aplicar; se devuelve en `applied`. Esto hace seguros los reintentos tras una caída de red y los reenvíos de una operación que perdió un conflicto.
+2. **Validación.** `payload.id == entity_id`, `payload.version == new_version`; cada entidad valida importes, monedas, fechas, etc. Antes de escribir, una operación lo inválida devuelve HTTP 422 y no se aplica.
+3. **Camino en secuencia.** Se lee la versión canónica de la entidad (0 si no existe). Si `base_version == versión canónica` y `new_version == versión canónica + 1`, la operación se aplica directamente. Crear dos veces la misma categoría/presupuesto determinista o enviar la misma lápida ya generada por cascada se acepta como convergencia.
+4. **Conflicto concurrente (LWW determinista).** Si la versión base no encaja, el hub no descarta la operación: compara `updated_at` en UTC. Gana el más reciente; si empatan o no son RFC 3339, desempata el `op_id` lexicográficamente mayor frente al último `op_id` del registro. El payload ganador se guarda con una versión canónica nueva `max(versión local, new_version) + 1`, incluso si gana el estado local, y se publica como un cambio nuevo con `device_id = "hub-lww"`. La operación entrante se confirma en `applied` y su `op_id` queda en `sync_receipts` con la versión resuelta. `conflicts` queda vacío: el cliente recibe el estado canónico en el `changes` del mismo POST o del siguiente GET.
+5. **Aplicación atómica.** En una transacción `BEGIN IMMEDIATE` se hace *upsert* de la entidad, se registra el cambio canónico en el log y, si fue un conflicto, se inserta el recibo; el `seq` lo asigna SQLite (`AUTOINCREMENT`).
 6. **Pull.** Tras procesar todas las operaciones, el hub devuelve hasta 200 cambios con `seq > since`, ordenados por `seq`. `has_more=true` indica que el cliente debe pedir otra página usando el nuevo cursor.
 
 El orden de los cambios es el del log del hub, **no** el reloj de los dispositivos. La fecha de creación solo sirve para auditoría.
@@ -114,7 +114,7 @@ El orden de los cambios es el del log del hub, **no** el reloj de los dispositiv
 1. Parte de `since = meta.last_sync_seq` (0 en una instalación nueva).
 2. Construye `ops` con las filas `outbox.synced = 0` en orden de `seq` local. Cada op local tiene un `op_id` UUID.
 3. Envía `POST /api/sync`.
-4. Marca como `synced = 1` solo los `op_id` que aparecen en `applied`; los conflictos quedan pendientes y visibles.
+4. Marca como `synced = 1` los `op_id` que aparecen en `applied`. El hub actual confirma también la operación que pierde un conflicto; el estado perdedor no se aplica porque el siguiente `change` canónico lo reemplaza.
 5. Aplica cada `change` recibido:
    - si su `op_id` ya existe en el outbox local, no hace nada (es un eco de su propia operación o un cambio ya aplicado);
    - si `change.new_version <= versión local`, no lo pisa;
@@ -188,14 +188,14 @@ Las 9 categorías base son locales y no viajan. Crear una categoría propia gene
 3. **Tableta** sincroniza con `since=0`: recibe el cambio `seq=1` y crea `A` localmente con `version=1`.
 4. **Teléfono** edita `A` a versión 2 (`op2`, base 1). **Tableta**, sin red, edita `A` a versión 2 (`op3`, base 1).
 5. **Teléfono** sincroniza primero: hub acepta `op2`, guarda `seq=2`, `version=2`.
-6. **Tableta** sincroniza después: `op3` tiene `base_version=1`, pero el hub está en 2. El hub **no** la aplica; devuelve un conflicto con el payload canónico de la versión 2. La tableta conserva su propuesta pendiente y la UI informa el conflicto.
-7. La resolución manual (próxima versión) consistirá en crear una operación con base 2→3 o descartar la propuesta local; nunca un LWW silencioso.
+6. **Tableta** sincroniza después: `op3` tiene `base_version=1`, pero el hub está en 2. El hub aplica LWW: si el `updated_at` de la tableta es posterior, guarda su payload con versión canónica 3; si es anterior, conserva el de la tableta y sube la versión a 3. En ambos casos registra un recibo para `op3` y devuelve el estado canónico como un cambio nuevo con `device_id = "hub-lww"`.
+7. La tableta marca `op3` como aplicada y aplica el cambio canónico de versión 3; el teléfono recibe ese mismo cambio en su siguiente lectura. Ninguno queda reintentando para siempre. La pantalla que permita recuperar la versión perdedora o fusionar a mano sigue pendiente.
 
 ## 7. Errores y estados
 
 | HTTP | Significado |
 |---|---|
-| 200 | Sincronización procesada (puede incluir conflictos; revisar `conflicts`) |
+| 200 | Sincronización procesada (`conflicts` vacío; el estado convergente llega en `changes` o en el siguiente GET) |
 | 400 | JSON inválido, falta `device_id` o cuerpo ilegible |
 | 401 | Token incorrecto o ausente |
 | 404 | Ruta desconocida |
@@ -205,11 +205,10 @@ Las 9 categorías base son locales y no viajan. Crear una categoría propia gene
 ## 8. Limitaciones conocidas de este corte
 
 - Las 9 categorías base tienen IDs fijos; las categorías propias se sincronizan como `category`. Todavía no se pueden editar ni eliminar.
-- No hay resolución de conflictos en la UI; solo el aviso del número de conflictos.
-- No hay «last write wins» silencioso: el hub rechaza con conflicto una operación con versión anterior y conserva el payload canónico. La fusión o elección manual de versiones sigue pendiente.
+- El hub resuelve conflictos por LWW determinista (`updated_at`, después `op_id`) y guarda recibos; no hay pantalla para recuperar la versión perdedora ni para fusionar a mano.
 - El cliente Android limita el pull a 10 páginas por sincronización (2.000 cambios). Si hay más, la siguiente sincronización continúa desde el cursor guardado. El `ETag` se guarda en `meta` como `changes_etag`; el cursor es `last_sync_seq`.
 - No hay borrado físico de entidades; las lápidas viajan como `deleted=true`. Borrar una cuenta retira en cascada sus movimientos activos (también las transferencias, de ambas cuentas) y esa cascada se reproduce en el hub y en los demás dispositivos.
 - El token no expira ni está atado a un dispositivo; es una credencial compartida de la red local.
 - No hay TLS, QR ni cifrado de la base. No exponer el puerto a Internet.
 
-Las pruebas que cubren estas reglas están descritas en [PRUEBAS.md](PRUEBAS.md): `soles-hub` prueba ping, auth, push, pull, idempotencia, ETag/304 y conflicto; `SyncClientE2ETest` usa el hub Rust real desde Android.
+Las pruebas que cubren estas reglas están descritas en [PRUEBAS.md](PRUEBAS.md): `soles-core` prueba LWW, empate por `op_id`, recibos e idempotencia; `soles-hub` prueba ping, auth, push, pull, idempotencia y ETag/304; `SyncClientE2ETest` usa el hub Rust real desde Android.

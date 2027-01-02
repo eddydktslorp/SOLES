@@ -4,9 +4,11 @@
 //! La v0.1 usa un token compartido y HTTP: es un transporte de desarrollo/alpha
 //! para la red local. TLS con huella fijada está especificado para la beta.
 //!
-//! Regla de conflicto: no es un LWW silencioso. El hub valida la versión
-//! esperada de cada operación; una escritura obsoleta se rechaza como conflicto
-//! y el cliente conserva la suya. Los borrados viajan como tombstones
+//! Regla de conflicto: last-write-wins (LWW) determinista. El hub conserva la versión más reciente según
+//! `updated_at` y desempata por `op_id` cuando dos escrituras llegan en el mismo
+//! instante. Una escritura que pierde no se descarta en silencio: el hub sube
+//! la versión canónica, guarda un recibo y devuelve el estado ganador para que
+//! el cliente pueda converger. Los borrados viajan como tombstones
 //! (`deleted: true`), de modo que un dispositivo que vuelve a conectarse no
 //! resucita filas borradas.
 

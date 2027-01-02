@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "release": "https://github.com/eddydktslorp/SOLES/releases/tag/v1.0.0",
+  "assets": [
+    {
+      "platform": "windows-x64",
+      "name": "SOLES-1.0.0-windows-x64.exe",
+      "url": "https://github.com/eddydktslorp/SOLES/releases/download/v1.0.0/SOLES-1.0.0-windows-x64.exe",
+      "size": 13541888,
+      "sha256": "52135b100017c9214e92b14f9f5ea5aee18e59cb9a2b7e5daab66871b65640cf"
+    },
+    {
+      "platform": "android",
+      "name": "SOLES-1.0.0-android-debug.apk",
+      "url": "https://github.com/eddydktslorp/SOLES/releases/download/v1.0.0/SOLES-1.0.0-android-debug.apk",
+      "size": 19292751,
+      "sha256": "80f3f01522699f718bdfcc2e593754e4b326f7d7b7d2946bb5e3ee815524c605"
+    },
+    {
+      "platform": "hub-windows-x64",
+      "name": "soles-hub-1.0.0-windows-x64.exe",
+      "url": "https://github.com/eddydktslorp/SOLES/releases/download/v1.0.0/soles-hub-1.0.0-windows-x64.exe",
+      "size": 2977792,
+      "sha256": "44b49e3162b5e06132e0a28953aa1c56d8753360c18c02de47c578ca6eea183f"
+    }
+  ]
+}

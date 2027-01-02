@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use chrono::{Datelike, Local};
+use chrono::{DateTime, Datelike, Local, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 use serde_json::Value;
 use uuid::Uuid;
@@ -140,6 +140,11 @@ impl Store {
                 synced INTEGER NOT NULL DEFAULT 0
             );
             CREATE INDEX IF NOT EXISTS idx_outbox_synced ON outbox(synced, seq);
+            CREATE INDEX IF NOT EXISTS idx_outbox_entity ON outbox(entity, entity_id, seq);
+            CREATE TABLE IF NOT EXISTS sync_receipts (
+                op_id TEXT PRIMARY KEY,
+                resolved_version INTEGER NOT NULL
+            );
             "#,
         )?;
 
@@ -1359,15 +1364,52 @@ impl Store {
         Ok(())
     }
 
-    /// Aplica operaciones que llegan de un cliente al hub.
-    /// El orden lo define el hub; un cambio con base_version antigua no se pisa.
+    fn lww_incoming_wins(
+        &self,
+        entity: &str,
+        entity_id: &str,
+        current: &Value,
+        incoming: &Value,
+        incoming_op_id: &str,
+    ) -> Result<bool> {
+        let current_updated = current.get("updated_at").and_then(Value::as_str).unwrap_or("");
+        let incoming_updated = incoming.get("updated_at").and_then(Value::as_str).unwrap_or("");
+        let current_time = DateTime::parse_from_rfc3339(current_updated).ok().map(|value| value.with_timezone(&Utc));
+        let incoming_time = DateTime::parse_from_rfc3339(incoming_updated).ok().map(|value| value.with_timezone(&Utc));
+        if let (Some(current_time), Some(incoming_time)) = (current_time, incoming_time) {
+            if current_time != incoming_time {
+                return Ok(incoming_time > current_time);
+            }
+        } else if current_updated != incoming_updated {
+            // Una fecha no RFC 3339 no debe tumbar el hub; el desempate sigue
+            // siendo determinista y queda documentado como lexicográfico.
+            return Ok(incoming_updated > current_updated);
+        }
+        let previous_op: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT op_id FROM outbox WHERE entity = ?1 AND entity_id = ?2 ORDER BY seq DESC LIMIT 1",
+                params![entity, entity_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(incoming_op_id > previous_op.as_deref().unwrap_or(""))
+    }
+
+    /// Aplica operaciones que llegan de un cliente al hub con resolución LWW.
+    ///
+    /// Si la versión base encaja, la operación se aplica directamente. Ante una
+    /// edición concurrente gana el `updated_at` más reciente; si empatan, gana
+    /// el `op_id` lexicográficamente mayor. El hub publica la versión canónica
+    /// (siempre mayor que la actual y que la entrante) como un cambio nuevo y
+    /// confirma la operación original para que el cliente deje de reintentarla.
     pub fn apply_ops_as_hub(
         &mut self,
         device_id: &str,
         ops: &[SyncOp],
     ) -> Result<(Vec<String>, Vec<SyncConflict>)> {
         let mut applied = Vec::new();
-        let mut conflicts = Vec::new();
+        let conflicts = Vec::new();
         for op in ops {
             let payload = op.payload.clone();
             let already: Option<i64> = self.conn
@@ -1377,10 +1419,34 @@ impl Store {
                 applied.push(op.op_id.clone());
                 continue;
             }
+            let receipt: Option<i64> = self.conn
+                .query_row(
+                    "SELECT 1 FROM sync_receipts WHERE op_id = ?1",
+                    params![op.op_id],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            if receipt.is_some() {
+                applied.push(op.op_id.clone());
+                continue;
+            }
+            if payload.get("id").and_then(Value::as_str) != Some(op.entity_id.as_str()) {
+                return Err(SolesError::validation(
+                    "El id del payload no coincide con entity_id",
+                ));
+            }
+            if let Some(actual_version) = payload.get("version").and_then(Value::as_i64) {
+                if actual_version != op.new_version {
+                    return Err(SolesError::validation(
+                        "La versión del payload no coincide con new_version",
+                    ));
+                }
+            }
             let current = self.current_payload(&op.entity, &op.entity_id)?;
             let current_version = current.as_ref().map(|(v, _)| *v).unwrap_or(0);
             let expected_next = current_version + 1;
-            if op.base_version != current_version || op.new_version != expected_next {
+            let in_sequence = op.base_version == current_version && op.new_version == expected_next;
+            if !in_sequence {
                 // Dos dispositivos pueden crear por separado el mismo
                 // presupuesto (mismo id determinista, misma versión 1 y mismo
                 // contenido). Eso es una creación idéntica, no un conflicto.
@@ -1401,50 +1467,77 @@ impl Store {
                         continue;
                     }
                 }
-                conflicts.push(SyncConflict {
-                    op_id: op.op_id.clone(),
-                    entity: op.entity.clone(),
-                    entity_id: op.entity_id.clone(),
-                    server_version: current_version,
-                    server_payload: current.map(|(_, p)| p),
-                    reason: format!(
-                        "La versión base {0} no coincide con la versión canónica {current_version}",
-                        op.base_version
-                    ),
-                });
-                continue;
             }
-            if let Some(actual_version) = payload.get("version").and_then(Value::as_i64) {
-                if actual_version != op.new_version {
-                    return Err(SolesError::validation(
-                        "La versión del payload no coincide con new_version",
-                    ));
+
+            let incoming_wins = if in_sequence {
+                true
+            } else {
+                match &current {
+                    None => true,
+                    Some((_, current_payload)) => self.lww_incoming_wins(
+                        &op.entity,
+                        &op.entity_id,
+                        current_payload,
+                        &payload,
+                        &op.op_id,
+                    )?,
                 }
+            };
+            let canonical_version = if in_sequence {
+                op.new_version
+            } else {
+                current_version.max(op.new_version) + 1
+            };
+            let mut resulting_payload = if incoming_wins {
+                payload.clone()
+            } else {
+                current
+                    .as_ref()
+                    .map(|(_, current_payload)| current_payload.clone())
+                    .ok_or_else(|| {
+                        SolesError::validation("No hay estado canónico para resolver el conflicto")
+                    })?
+            };
+            if !in_sequence {
+                resulting_payload["version"] = Value::from(canonical_version);
             }
-            if payload.get("id").and_then(Value::as_str) != Some(op.entity_id.as_str()) {
-                return Err(SolesError::validation(
-                    "El id del payload no coincide con entity_id",
-                ));
-            }
+
+            // En una operación en secuencia se conserva su op_id. Una fusión
+            // LWW se registra como un cambio nuevo del hub: el cliente original
+            // ya conoce su propio op_id y debe recibir el estado canónico.
+            let logged_op_id = if in_sequence {
+                op.op_id.clone()
+            } else {
+                Uuid::new_v4().to_string()
+            };
+            let logged_device = if in_sequence { device_id } else { "hub-lww" };
+            let logged_at = if in_sequence { op.created_at.clone() } else { now_iso() };
+            let logged_base = if in_sequence { op.base_version } else { current_version };
             let tx = self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            Self::upsert_payload(&tx, &op.entity, &payload)?;
+            Self::upsert_payload(&tx, &op.entity, &resulting_payload)?;
             Self::log_operation_id(
                 &tx,
-                &op.op_id,
-                device_id,
+                &logged_op_id,
+                logged_device,
                 &op.entity,
                 &op.entity_id,
-                op.base_version,
-                op.new_version,
-                &payload,
-                &op.created_at,
+                logged_base,
+                canonical_version,
+                &resulting_payload,
+                &logged_at,
                 true,
             )?;
             if op.entity == "account"
-                && payload.get("deleted").and_then(Value::as_bool).unwrap_or(false)
+                && resulting_payload.get("deleted").and_then(Value::as_bool).unwrap_or(false)
             {
                 Self::tombstone_transactions_for_account(
-                    &tx, &op.entity_id, device_id, &op.created_at, true,
+                    &tx, &op.entity_id, logged_device, &logged_at, true,
+                )?;
+            }
+            if !in_sequence {
+                tx.execute(
+                    "INSERT INTO sync_receipts (op_id, resolved_version) VALUES (?1, ?2)",
+                    params![op.op_id, canonical_version],
                 )?;
             }
             tx.commit()?;
@@ -1682,7 +1775,7 @@ mod tests {
     }
 
     #[test]
-    fn hub_apply_is_idempotent_and_detects_conflicts() {
+    fn hub_apply_is_idempotent_and_last_write_wins() {
         let mut hub = Store::in_memory().unwrap();
         let mut phone = Store::in_memory().unwrap();
         let acct = add_cash(&mut phone, 1000);
@@ -1697,30 +1790,104 @@ mod tests {
         // El teléfono edita el nombre y el hub queda en versión 2.
         let updated_payload = json!({
             "id": acct.id, "name": "Bolsa actualizada", "kind": "cash", "currency": "PEN",
-            "opening_balance_minor": 1000, "archived": false, "version": 2, "updated_at": now_iso()
+            "opening_balance_minor": 1000, "archived": false, "version": 2,
+            "updated_at": "2026-01-01T00:00:00Z"
         });
         let valid_update = SyncOp {
             op_id: Uuid::new_v4().to_string(), entity: "account".into(), entity_id: acct.id.clone(),
-            base_version: 1, new_version: 2, payload: updated_payload, created_at: now_iso(),
+            base_version: 1, new_version: 2, payload: updated_payload, created_at: "2026-01-01T00:00:00Z".into(),
         };
         let (applied3, conflicts3) = hub.apply_ops_as_hub("phone", &[valid_update]).unwrap();
         assert_eq!(applied3.len(), 1);
         assert!(conflicts3.is_empty());
-        // Simula una edición concurrente en tableta con la misma base_version.
+        // Simula una edición concurrente en tableta con la misma base_version,
+        // pero con un updated_at más reciente: LWW debe escogerla.
         let payload = json!({
             "id": acct.id, "name": "Bolsa de tableta", "kind": "cash", "currency": "PEN",
-            "opening_balance_minor": 1000, "archived": false, "version": 2, "updated_at": now_iso()
+            "opening_balance_minor": 1000, "archived": false, "version": 2,
+            "updated_at": "2026-01-02T00:00:00Z"
         });
         let conflicting = SyncOp {
             op_id: Uuid::new_v4().to_string(), entity: "account".into(), entity_id: acct.id.clone(),
             base_version: 1, new_version: 2, payload, created_at: now_iso(),
         };
         let (applied_conflict, conflicts_conflict) = hub.apply_ops_as_hub("tablet", &[conflicting]).unwrap();
-        assert!(applied_conflict.is_empty());
-        assert_eq!(conflicts_conflict.len(), 1);
-        assert_eq!(conflicts_conflict[0].server_version, 2);
+        assert_eq!(applied_conflict.len(), 1);
+        assert!(conflicts_conflict.is_empty());
         let canonical = hub.accounts_with_balances().unwrap();
-        assert_eq!(canonical[0].account.name, "Bolsa actualizada");
+        assert_eq!(canonical[0].account.name, "Bolsa de tableta");
+        assert_eq!(canonical[0].account.version, 3);
+        let outbox_count = hub.conn.query_row("SELECT COUNT(*) FROM outbox", [], |row| row.get::<_, i64>(0)).unwrap();
+        let changes = hub.hub_sync(&SyncRequest {
+            device_id: "phone".into(), since: 2, ops: vec![],
+        }).unwrap().changes;
+        assert!(changes.iter().any(|change| change.entity == "account"
+            && change.new_version == 3
+            && change.payload["name"] == "Bolsa de tableta"));
+
+        // Un cambio más antiguo que el canónico no pisa el valor vigente, pero
+        // también se confirma para que el cliente no lo reintente sin fin.
+        let older_payload = json!({
+            "id": acct.id, "name": "Bolsa antigua", "kind": "cash", "currency": "PEN",
+            "opening_balance_minor": 1000, "archived": false, "version": 2,
+            "updated_at": "2025-12-31T00:00:00Z"
+        });
+        let older = SyncOp {
+            op_id: Uuid::new_v4().to_string(), entity: "account".into(), entity_id: acct.id.clone(),
+            base_version: 1, new_version: 2, payload: older_payload, created_at: now_iso(),
+        };
+        let older_id = older.op_id.clone();
+        let (applied_older, conflicts_older) = hub.apply_ops_as_hub("tablet", &[older]).unwrap();
+        assert_eq!(applied_older.len(), 1);
+        assert!(conflicts_older.is_empty());
+        let (retried_older, _) = hub.apply_ops_as_hub("tablet", &[SyncOp {
+            op_id: older_id, entity: "account".into(), entity_id: acct.id.clone(),
+            base_version: 1, new_version: 2,
+            payload: json!({
+                "id": acct.id, "name": "Bolsa antigua", "kind": "cash", "currency": "PEN",
+                "opening_balance_minor": 1000, "archived": false, "version": 2,
+                "updated_at": "2025-12-31T00:00:00Z"
+            }),
+            created_at: now_iso(),
+        }]).unwrap();
+        assert_eq!(retried_older.len(), 1);
+        let canonical = hub.accounts_with_balances().unwrap();
+        assert_eq!(canonical[0].account.name, "Bolsa de tableta");
+        // El cambio perdedor también genera una versión canónica nueva para
+        // confirmar al cliente que su operación quedó resuelta por LWW.
+        assert_eq!(canonical[0].account.version, 4);
+        let outbox_after = hub.conn.query_row("SELECT COUNT(*) FROM outbox", [], |row| row.get::<_, i64>(0)).unwrap();
+        assert_eq!(outbox_after, outbox_count + 1);
+    }
+
+    #[test]
+    fn hub_lww_ties_are_broken_by_op_id() {
+        let mut hub = Store::in_memory().unwrap();
+        let mut phone = Store::in_memory().unwrap();
+        let acct = add_cash(&mut phone, 1000);
+        hub.apply_ops_as_hub("phone", &phone.pending_ops().unwrap()).unwrap();
+        let payload = |name: &str| json!({
+            "id": acct.id, "name": name, "kind": "cash", "currency": "PEN",
+            "opening_balance_minor": 1000, "archived": false, "version": 2,
+            "updated_at": "2026-03-01T00:00:00Z"
+        });
+        let lower = SyncOp {
+            op_id: "00000000-0000-0000-0000-000000000001".into(), entity: "account".into(),
+            entity_id: acct.id.clone(), base_version: 1, new_version: 2,
+            payload: payload("Cambio menor"), created_at: "2026-03-01T00:00:00Z".into(),
+        };
+        hub.apply_ops_as_hub("tablet", &[lower]).unwrap();
+        let higher = SyncOp {
+            op_id: "ffffffff-ffff-ffff-ffff-ffffffffffff".into(), entity: "account".into(),
+            entity_id: acct.id.clone(), base_version: 1, new_version: 2,
+            payload: payload("Cambio mayor"), created_at: "2026-03-01T00:00:00Z".into(),
+        };
+        let (applied, conflicts) = hub.apply_ops_as_hub("phone", &[higher]).unwrap();
+        assert_eq!(applied.len(), 1);
+        assert!(conflicts.is_empty());
+        let canonical = hub.accounts_with_balances().unwrap();
+        assert_eq!(canonical[0].account.name, "Cambio mayor");
+        assert_eq!(canonical[0].account.version, 3);
     }
 
     #[test]

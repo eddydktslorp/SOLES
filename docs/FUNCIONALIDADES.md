@@ -44,12 +44,13 @@ La siguiente tabla diferencia lo **implementado y probado** de lo que es solo un
 | Eliminar movimiento con lápida versionada | Núcleo + Movimientos | Núcleo | Núcleo listo; UI Android pendiente |
 | Outbox persistente y versión por entidad | Sí | Sí | Implementado |
 | Hub HTTP local con token | Rust (`soles-hub`) + embebido en escritorio | Cliente | Implementado (HTTP local sin TLS) |
-| Orden por secuencia del hub, idempotencia y conflicto visible | Rust | Android muestra conteo | Parcial: falta UI de resolución |
+| Orden por secuencia, idempotencia y convergencia LWW | Hub + Android + escritorio | Muestra conteo; recibe el cambio canónico | Implementado: gana `updated_at` (UTC) y desempata `op_id`; no hay historial de la versión perdedora |
 | Lectura condicional `GET /api/changes` con `ETag`/`304` | — | Sí (guarda `changes_etag`) | Implementado en hub y Android; escritorio sigue con `/api/sync` |
 | Política de cambios entrantes: Guardar, Preguntar o Desactivar | — | Ajustes → Cambios entrantes | Implementado; «Preguntar» guarda en cola `incoming` con Guardar/Descartar |
 | Notificación local de cambios en espera | — | `SyncNotifier`, solo con permiso | Implementado; sin servicio en segundo plano |
 | Inicio automático opcional en Windows | Ajustes → casilla `HKCU\...\Run` + `--start-minimized` | — | Implementado; arranca minimizado, sin icono de bandeja |
 | Apoyo con QR: abrir en Yape / descargar PNG | Abrir visor y Descargar QR | Abrir QR en Yape y Descargar QR | Implementado; no se muestra número ni nombre |
+| Actualizador con manifiesto y verificación SHA-256 | Ajustes → Buscar actualizaciones; descarga, verifica y reinicia | Ajustes → Buscar actualizaciones; abre el APK oficial | Implementado; si falta `updates.json` se usa la API de Releases |
 | Datos de ejemplo | Botón / `SOLES_DEMO=1` | Botón en vacío/Ajustes | Implementado |
 | Cifrado de base local, TLS con huella fijada y QR | — | — | Planificado v0.2 |
 | Editar cuentas/movimientos desde la UI | — | — | Planificado v0.2 |
@@ -128,11 +129,11 @@ La pestaña **Movimientos** muestra hasta 250 movimientos recientes, con búsque
 
 **Escritorio → Ajustes y hub:** botón “Iniciar hub”; usa el mismo archivo SQLite que la app, escucha en `0.0.0.0:8787` por defecto y genera un token. Muestra URL y token para copiar.
 
-**Android → Ajustes → Sincronizar con tu PC:** URL (`http://10.0.2.2:8787` en Emulator; IP Wi-Fi en un equipo físico), token y “Guardar y sincronizar”. La app envía el outbox, aplica los cambios del hub, guarda el cursor y muestra cuántos enviados/recibidos/conflictos hubo. La UI no permite aún escoger entre dos versiones cuando hay conflicto: solo informa que requiere revisión. El contrato exacto está en [PROTOCOLO_SYNC.md](PROTOCOLO_SYNC.md).
+**Android → Ajustes → Sincronizar con tu PC:** URL (`http://10.0.2.2:8787` en Emulator; IP Wi-Fi en un equipo físico), token y “Guardar y sincronizar”. La app envía el outbox, aplica los cambios del hub, guarda el cursor y muestra cuántos enviados/recibidos hubo. Si dos dispositivos editan la misma entidad, el hub decide con la versión canónica LWW y devuelve el cambio ganador; la app lo aplica en la misma sincronización. El contrato exacto está en [PROTOCOLO_SYNC.md](PROTOCOLO_SYNC.md).
 
 Las categorías personalizadas y las lápidas de cuentas borradas forman parte del mismo protocolo. El hub aplica las operaciones de categoría de forma idempotente y, al borrar una cuenta, retira en cascada sus movimientos activos para que el resto de dispositivos converja.
 
-**Lectura condicional y cambios entrantes:** tras enviar el outbox, Android consulta `GET /api/changes?since=…` con `If-None-Match`; si el hub responde `304`, no hay nada nuevo y no se gasta una página. En **Ajustes → Cambios entrantes** se elige **Guardar automático** (aplica al recibir), **Preguntar** (guarda cada cambio en una cola local; la pestaña Ajustes muestra un contador y cada elemento ofrece Guardar o Descartar) o **Desactivar** (no aplica ni avanza cursor/ETag, pero el envío y el sondeo continúan; al reactivar llegan los pendientes). Si hay cambios esperando decisión y la app no está visible, se puede avisar con una notificación local, siempre que el usuario conceda el permiso; no hay sondeo en segundo plano. El escritorio no tiene esta política: su hub local refresca la pantalla y vuelve a aplicar cambios en la siguiente sincronización.
+**Lectura condicional y cambios entrantes:** tras enviar el outbox, Android consulta `GET /api/changes?since=…` con `If-None-Match`; si el hub responde `304`, no hay nada nuevo y no se gasta una página. En **Ajustes → Cambios entrantes** se elige **Guardar automático** (aplica al recibir), **Preguntar** (guarda cada cambio en una cola local; la pestaña Ajustes muestra un contador y cada elemento ofrece Guardar o Descartar) o **Desactivar** (no aplica ni avanza cursor/ETag, pero el sondeo continúa; al reactivar llegan los pendientes). Si hay cambios esperando decisión y la app no está visible, se puede avisar con una notificación local, siempre que el usuario conceda el permiso; no hay sondeo en segundo plano. El escritorio no tiene esta política: su hub local refresca la pantalla y vuelve a aplicar cambios en la siguiente sincronización.
 
 ### 4.8 Apoyo en Ajustes
 
@@ -156,7 +157,7 @@ La tarjeta **Apoyar SOLES** muestra el QR recortado y el enlace a Ko-fi; no mues
 - **No** sincronización bancaria u Open Finance en el horizonte cercano.
 - **No** lectura amplia de SMS ni de todas las notificaciones. Un detector opt-in de Yape/Plin sería un experimento posterior, local, con confirmación y sin permisos amplios por defecto.
 - **No** IA conversacional en 1.0.0; no se usa como gancho ni se envía información a terceros.
-- **No** hogar compartido con permisos hasta estabilizar el sync de una misma persona y su resolución de conflictos.
+- **No** hogar compartido con permisos hasta estabilizar el sync de una misma persona y su recuperación de conflictos.
 - **No** se promete «cero fricción»: la sincronización por LAN exige emparejar una vez. El objetivo es que ese coste sea explícito, no oculto.
 
 ## 7. Criterios de experiencia que guían las siguientes versiones

@@ -14,4 +14,4 @@ pub use store::*;
 
 pub const APP_NAME: &str = "SOLES";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;

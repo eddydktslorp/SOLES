@@ -73,11 +73,11 @@ SOLES/
 │       ├── main/java/app/soles/mobile/
 │       │   ├── MainActivity.kt
 │       │   ├── core/LedgerModels.kt
-│       │   ├── data/{LedgerDatabase,SyncClient}.kt
-│       │   └── ui/{Theme,SolesApp}.kt
+│       │   ├── data/{LedgerDatabase,SyncClient,UpdateManager}.kt
+│       │   └── ui/{Theme,SolesApp,SettingsLinks,SupportQr}.kt
 │       └── test/java/app/soles/mobile/
 │           ├── core/LedgerModelsTest.kt
-│           ├── data/{LedgerDatabaseTest,SyncClientE2ETest}.kt
+│           ├── data/{LedgerDatabaseTest,UpdateManagerTest,SyncClientE2ETest}.kt
 │           └── ui/ScreenshotSmokeTest.kt
 ├── docs/                      este documento y los demás
 ├── scripts/                   utilidades de ejecución y prueba
@@ -96,6 +96,7 @@ SOLES/
 | `Transaction` | `id`, `kind`, `amount_minor`, `currency`, `account_id`, `to_account_id`, `category_id`, `note`, `occurred_on`, `created_at`, `updated_at`, `version`, `deleted` | `kind`: expense, income, transfer. Importe siempre positivo; el tipo da el signo |
 | `Budget` | `id`, `month`, `category_id`, `limit_minor`, `currency`, `version`, `updated_at` | Único por `(month, category_id, currency)`; solo categorías de gasto |
 | `outbox` | `seq`, `op_id`, `device_id`, `entity`, `entity_id`, `base_version`, `new_version`, `payload`, `created_at`, `synced` | Log de cambios y cola de envío local |
+| `sync_receipts` (hub) | `op_id`, `resolved_version` | Recibo de cada operación ya procesada, incluida la versión canónica que resolvió un conflicto |
 | `incoming` (Android) | `seq`, `op_id`, `entity`, `label`, `payload` | Cola local de cambios recibidos cuando la política es «Preguntar». No se aplica nada hasta pulsar Guardar |
 | `meta` | `key`, `value` | `device_id`, `last_sync_seq`, `schema_version`; Android guarda también `changes_etag`. La política de cambios entrantes (`incoming_policy`) y el permiso de notificaciones viven en `SharedPreferences` (`soles_prefs`); el autoarranque de escritorio vive en el registro de Windows |
 
@@ -124,7 +125,7 @@ Las 9 categorías base se insertan con los mismos IDs en ambos lados. Las catego
 - `pending_ops`, `mark_ops_synced`, `pull_changes`
 - `apply_ops_as_hub`, `apply_remote_changes`, `hub_sync`
 
-El crate no conoce HTTP ni la UI. Las pruebas unitarias cubren las reglas contables, presupuestos, CSV, snapshot, idempotencia y conflicto.
+El crate no conoce HTTP ni la UI. Las pruebas unitarias cubren las reglas contables, presupuestos, CSV, snapshot, idempotencia y resolución LWW de conflictos.
 
 ## 6. Escritorio (`soles-desktop`)
 
@@ -135,7 +136,7 @@ El crate no conoce HTTP ni la UI. Las pruebas unitarias cubren las reglas contab
 - Cuentas: cada fila de Inicio ofrece **Eliminar**, con diálogo de confirmación y aviso del número de movimientos en cascada. Los formularios de cuenta, movimiento y presupuesto ofrecen monedas frecuentes o un código ISO escrito a mano.
 - Movimientos: búsqueda, eliminación con lápida y alta con categoría personalizada en línea; al cambiar el tipo de movimiento se actualiza la lista de categorías y se preselecciona una válida.
 - Plan: presupuestos del mes con progreso y formulario, incluida moneda propia.
-- Ajustes: exportación CSV y JSON, carpeta de datos, formulario de hub (host, puerto, token), iniciar/detener, búsqueda de actualizaciones, tarjeta de apoyo (QR, abrir imagen del QR, descargar QR y Ko-fi) e inicio automático opcional. «Iniciar SOLES minimizado al encender Windows» está desactivado por defecto y escribe `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` con `--start-minimized`; no hay icono de bandeja ni servicio en segundo plano.
+- Ajustes: exportación CSV y JSON, carpeta de datos, formulario de hub (host, puerto, token), iniciar/detener, actualizador con `updates.json` y verificación SHA-256 (con fallback a la API de Releases), tarjeta de apoyo (QR, abrir imagen del QR, descargar QR y Ko-fi) e inicio automático opcional. «Iniciar SOLES minimizado al encender Windows» está desactivado por defecto y escribe `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` con `--start-minimized`; no hay icono de bandeja ni servicio en segundo plano.
 - Estado en memoria (`SolesApp`): últimos resultados de consultas; `refresh()` se llama tras cada escritorio o al recibir datos del hub embebido (cada ~900 ms mientras está activo).
 - Datos: `Documents\SOLES\datos\soles.sqlite` o `SOLES_DATA_DIR`. Si la primera ruta falla, se prueba en orden `%LOCALAPPDATA%\SOLES`, `%APPDATA%\SOLES`, una carpeta junto al ejecutable y la carpeta temporal; la UI avisa si entra en un respaldo. Los builds de captura/pruebas usan `SOLES_DATA_DIR` aislado.
 - El modo de captura de eframe (`__screenshot` + `EFRAME_SCREENSHOT_TO`) permite generar las imágenes de `docs/capturas/desktop/` sin automatización de escritorio.
@@ -147,6 +148,7 @@ El crate no conoce HTTP ni la UI. Las pruebas unitarias cubren las reglas contab
 - `spawn(db_path, host, port, token)` abre una conexión en el hilo y permite parar con un `AtomicBool` y `recv_timeout(200 ms)`.
 - Endpoints: `GET /api/ping` (abierto), `POST /api/sync` y `GET /api/changes?since=N` (ambos con `X-Soles-Token`).
 - `GET /api/changes` devuelve hasta 200 cambios posteriores al cursor en el mismo formato que `changes` de `/api/sync`, con `cursor` y `has_more`. Incluye un `ETag` `"soles-{since}-{cursor}-{has_more}"`; si el cliente lo reenvía en `If-None-Match` y coincide, responde `304` sin cuerpo. Un `since` inválido devuelve `400`; sin token, `401`. El cómputo del sello recorre el log del hub, no el reloj de los dispositivos.
+- `apply_ops_as_hub` resuelve escrituras concurrentes por **LWW determinista**: gana el `updated_at` más reciente y, si empatan, el `op_id` lexicográficamente mayor. Cuando una operación no encaja con la versión local (obsoleta o base inesperada), el hub no la guarda tal cual: crea una versión canónica `max(versiones) + 1` con el payload ganador, la registra en el log y guarda `sync_receipts(op_id, resolved_version)`. Un `op_id` repetido devuelve su recibo sin reaplicar ni duplicar. `conflicts` queda vacío porque la política es converger, no pedir una segunda ronda manual.
 - `POST /api/sync` sigue siendo la ruta de escritura y de pull paginado del escritorio. Android combina ambas: primero hace el POST de su outbox, luego consulta `/api/changes` de forma condicional y guarda el `ETag` solo cuando aplica la página.
 - CLI: `soles-hub --db <ruta> --host 127.0.0.1 --port 8787 --token <token>`.
 - Si no se pasa token, genera uno aleatorio con UUID y lo imprime. La app de escritorio genera uno por sesión en el formulario.
@@ -160,13 +162,15 @@ El protocolo y los ejemplos JSON están en [PROTOCOLO_SYNC.md](PROTOCOLO_SYNC.md
 
 ```text
 MainActivity
-  └─ SolesTheme (colores/tipografía)
+  └─ StudioTheme (colores/tipografía)
       └─ SolesApp (estado de pantalla, refreshKey, diálogos, sync, export)
           ├─ Screens: Home / Movements / Plan / Settings
           ├─ Dialogs: Transaction / Account / Budget
           ├─ LedgerDatabase (SQLiteOpenHelper)
           ├─ SyncClient (HttpURLConnection + org.json)
           ├─ SyncNotifier (notificación local opcional)
+          ├─ UpdateManager (metadatos, SHA-256 y descarga oficial)
+          ├─ SettingsLinks (autor, apoyo, enlaces)
           └─ SupportQr (PNG compartido con Yape, galería y descarga)
 ```
 
@@ -213,7 +217,7 @@ MainActivity
 | Respaldo JSON sin cifrar | Exportación manual | Argon2id + AES-256-GCM + checksum; contraseña nunca guardada |
 | Importaciones maliciosas | No hay importación aún | Límites de tamaño, esquema, base temporal y vista previa |
 | Dependencias y supply chain | Lockfiles/caché local | SBOM, CI, releases firmadas y revisión de dependencias |
-| Conflictos de sync | Detectados; UI de resolución pendiente | Bandeja de conflictos con «conservar mío / conservar hub / combinar» |
+| Conflictos de sync | Resueltos por LWW determinista; no hay UI para recuperar la versión perdedora | Historial/recuperación de versiones y emparejamiento seguro |
 
 ## 11. Eficiencia
 
@@ -226,7 +230,7 @@ MainActivity
 
 ## 12. Deuda técnica conocida y siguiente iteración
 
-1. **Doble esquema Rust/Kotlin:** deben evolucionar juntos. El corte actual usa el esquema 2 (columna `deleted` en cuentas); Rust y Android migran una base v1 conservando sus cuentas, y ambos lados tienen una prueba de esa actualización.
+1. **Doble esquema Rust/Kotlin:** deben evolucionar juntos. El corte actual usa el esquema 3: `sync_receipts` en el hub, `incoming` en Android, `deleted` en cuentas y meta `changes_etag`. Rust y Android migran sus bases anteriores conservando los datos; ambos lados tienen pruebas de actualización y las pruebas de sync cubren el estado canónico.
 2. **Categorías propias sin editor:** se pueden crear y sincronizar desde los formularios, pero todavía no renombrar, recolorear ni eliminar; no se editan las 9 base.
 3. **Sin edición de movimientos:** solo alta y borrado lógico. La edición requiere decidir si se incrementa versión sobre el mismo ID o se emite un asiento de corrección; se propondrá edición versionada con auditoría.
 4. **Transferencias multi-moneda:** rechazadas explícitamente; requieren tasa, fecha y cuenta de origen/destino, no un simple cambio de moneda.
