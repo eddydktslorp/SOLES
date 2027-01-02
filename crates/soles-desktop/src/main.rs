@@ -237,6 +237,9 @@ struct SolesApp {
     apoyo_qr: egui::TextureHandle,
     autostart_enabled: bool,
     start_minimized: bool,
+    show_restore_backup: bool,
+    restore_backup_path: String,
+    restore_backup_error: Option<String>,
 }
 
 fn data_dir_candidates() -> Vec<PathBuf> {
@@ -426,6 +429,9 @@ impl SolesApp {
             apoyo_qr,
             autostart_enabled: settings_links::autostart_enabled(),
             start_minimized: std::env::args().any(|arg| arg == "--start-minimized"),
+            show_restore_backup: false,
+            restore_backup_path: String::new(),
+            restore_backup_error: None,
         };
         app.refresh();
         app
@@ -604,6 +610,42 @@ impl SolesApp {
         match self.store.write_backup_json(&path) {
             Ok(()) => self.notify(format!("Respaldo JSON exportado: {}", path.display()), false),
             Err(error) => self.notify(format!("No se pudo exportar: {error}"), true),
+        }
+    }
+
+    fn restore_backup(&mut self) {
+        let path = PathBuf::from(self.restore_backup_path.trim());
+        let json = match std::fs::read_to_string(&path) {
+            Ok(json) => json,
+            Err(error) => {
+                self.restore_backup_error = Some(format!("No se pudo leer el archivo: {error}"));
+                return;
+            }
+        };
+        let dir = self.db_path.parent().unwrap_or(&self.db_path).join("exportaciones");
+        let _ = std::fs::create_dir_all(&dir);
+        let safety = dir.join(format!(
+            "soles-antes-de-restaurar-{}.json",
+            Local::now().format("%Y%m%d-%H%M%S")
+        ));
+        if let Err(error) = self.store.write_backup_json(&safety) {
+            self.restore_backup_error = Some(format!("No se pudo crear la copia de seguridad previa: {error}"));
+            return;
+        }
+        match self.store.import_backup_json(&json) {
+            Ok(transactions) => {
+                self.show_restore_backup = false;
+                self.restore_backup_path.clear();
+                self.restore_backup_error = None;
+                self.month = current_month();
+                self.filter.clear();
+                self.refresh();
+                self.notify(
+                    format!("Respaldo restaurado · {transactions} movimientos. La copia previa quedó en {}", safety.display()),
+                    false,
+                );
+            }
+            Err(error) => self.restore_backup_error = Some(format!("El respaldo no es válido: {error}")),
         }
     }
 
@@ -1204,6 +1246,7 @@ impl SolesApp {
         let mut export_csv = false;
         let mut export_json = false;
         let mut load_demo = false;
+        let mut open_restore = false;
         card_frame().show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
@@ -1223,6 +1266,9 @@ impl SolesApp {
                 if secondary_button(ui, "Exportar respaldo JSON").clicked() {
                     export_json = true;
                 }
+                if secondary_button(ui, "Restaurar respaldo…").clicked() {
+                    open_restore = true;
+                }
                 if self.accounts.is_empty() && secondary_button(ui, "Cargar datos de ejemplo").clicked() {
                     load_demo = true;
                 }
@@ -1238,6 +1284,11 @@ impl SolesApp {
         }
         if load_demo {
             self.load_demo();
+        }
+        if open_restore {
+            self.show_restore_backup = true;
+            self.restore_backup_path.clear();
+            self.restore_backup_error = None;
         }
         ui.add_space(14.0);
 
@@ -1638,6 +1689,38 @@ impl SolesApp {
             });
             if save { self.submit_budget(); }
             if close { self.show_budget_form = false; }
+        }
+        if self.show_restore_backup {
+            let mut restore = false;
+            let mut close = false;
+            egui::Window::new("Restaurar respaldo JSON")
+                .collapsible(false)
+                .resizable(false)
+                .min_width(490.0)
+                .max_width(490.0)
+                .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(RichText::new("Esto reemplaza tus cuentas, movimientos, categorías y presupuestos locales con el contenido del respaldo. Antes se guarda una copia de seguridad de los datos actuales. No cambia la configuración del hub.").size(12.5).color(MUTED));
+                    ui.add_space(8.0);
+                    ui.label("Archivo de respaldo (.json)");
+                    ui.add(TextEdit::singleline(&mut self.restore_backup_path).hint_text("Ruta completa del archivo").desired_width(ui.available_width()));
+                    if let Some(error) = &self.restore_backup_error {
+                        ui.add_space(4.0);
+                        ui.label(RichText::new(error).color(DANGER).size(12.0));
+                    }
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        if ui.add(
+                            Button::new(RichText::new("Restaurar y reemplazar").font(body_bold(13.5)).color(BG))
+                                .fill(DANGER).stroke(Stroke::NONE).corner_radius(12).min_size(vec2(0.0, 40.0)),
+                        ).clicked() {
+                            restore = true;
+                        }
+                        if secondary_button(ui, "Cancelar").clicked() { close = true; }
+                    });
+                });
+            if restore { self.restore_backup(); }
+            if close { self.show_restore_backup = false; self.restore_backup_error = None; }
         }
     }
 }

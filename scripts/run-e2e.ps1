@@ -62,7 +62,7 @@ try {
     $env:SOLES_E2E_HUB_TOKEN = "e2e-soles-token"
     Push-Location (Join-Path $root "android")
     try {
-        & .\gradlew.bat --no-daemon testDebugUnitTest --tests "app.soles.mobile.data.SyncClientE2ETest" --console=plain
+        & .\gradlew.bat --no-daemon testDebugUnitTest --tests "app.soles.mobile.data.SyncClientE2ETest" --rerun-tasks --console=plain
         if ($LASTEXITCODE -ne 0) { throw "Falló SyncClientE2ETest." }
     } finally { Pop-Location }
 

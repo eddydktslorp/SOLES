@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -1177,6 +1177,122 @@ impl Store {
         Ok(())
     }
 
+    /// Reemplaza los datos locales con un respaldo JSON después de validarlo.
+    /// Conserva la identidad de este dispositivo y reinicia el cursor de
+    /// sincronización; no toca la configuración del hub.
+    pub fn import_backup_json(&mut self, json: &str) -> Result<usize> {
+        let backup: Snapshot = serde_json::from_str(json)?;
+        if backup.schema_version < 1 || backup.schema_version > crate::SCHEMA_VERSION {
+            return Err(SolesError::validation(format!(
+                "El respaldo usa el esquema {} y esta versión de SOLES admite hasta el {}",
+                backup.schema_version,
+                crate::SCHEMA_VERSION
+            )));
+        }
+
+        let mut account_ids = HashSet::new();
+        for account in &backup.accounts {
+            if !account_ids.insert(account.id.as_str()) {
+                return Err(SolesError::validation("El respaldo tiene cuentas repetidas"));
+            }
+            Self::validate_account_payload(account)?;
+        }
+        let mut category_ids = HashSet::new();
+        for category in &backup.categories {
+            if !category_ids.insert(category.id.as_str()) {
+                return Err(SolesError::validation("El respaldo tiene categorías repetidas"));
+            }
+            Self::validate_category_payload(category)?;
+        }
+        let mut transaction_ids = HashSet::new();
+        for transaction in &backup.transactions {
+            if !transaction_ids.insert(transaction.id.as_str()) {
+                return Err(SolesError::validation("El respaldo tiene movimientos repetidos"));
+            }
+            Self::validate_transaction_payload(transaction)?;
+            Self::validate_currency(&transaction.currency)?;
+            if !account_ids.contains(transaction.account_id.as_str()) {
+                return Err(SolesError::validation("Un movimiento referencia una cuenta que no está en el respaldo"));
+            }
+            if let Some(to_account) = transaction.to_account_id.as_deref() {
+                if !account_ids.contains(to_account) {
+                    return Err(SolesError::validation("Una transferencia referencia una cuenta que no está en el respaldo"));
+                }
+            }
+            if let Some(category) = transaction.category_id.as_deref() {
+                if !category_ids.contains(category) {
+                    return Err(SolesError::validation("Un movimiento referencia una categoría que no está en el respaldo"));
+                }
+            }
+        }
+        let mut budget_ids = HashSet::new();
+        for budget in &backup.budgets {
+            if !budget_ids.insert(budget.id.as_str()) {
+                return Err(SolesError::validation("El respaldo tiene presupuestos repetidos"));
+            }
+            Self::validate_budget_payload(budget)?;
+            if !category_ids.contains(budget.category_id.as_str()) {
+                return Err(SolesError::validation("Un presupuesto referencia una categoría que no está en el respaldo"));
+            }
+        }
+
+        let tx = self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute("DELETE FROM budgets", [])?;
+        tx.execute("DELETE FROM transactions", [])?;
+        tx.execute("DELETE FROM accounts", [])?;
+        tx.execute("DELETE FROM categories", [])?;
+        tx.execute("DELETE FROM outbox", [])?;
+        tx.execute("DELETE FROM sync_receipts", [])?;
+        tx.execute(
+            "INSERT INTO meta (key, value) VALUES ('last_sync_seq', '0')
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            [],
+        )?;
+        tx.execute("DELETE FROM meta WHERE key = 'changes_etag'", [])?;
+        for category in &backup.categories {
+            tx.execute(
+                "INSERT INTO categories (id, name, kind, color, version, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![category.id, category.name, category.kind, category.color,
+                    category.version, category.updated_at],
+            )?;
+        }
+        for account in &backup.accounts {
+            tx.execute(
+                "INSERT INTO accounts (id, name, kind, currency, opening_balance_minor,
+                    archived, deleted, version, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![account.id, account.name, account.kind, account.currency,
+                    account.opening_balance_minor, account.archived as i64,
+                    account.deleted as i64, account.version, account.updated_at],
+            )?;
+        }
+        for transaction in &backup.transactions {
+            tx.execute(
+                "INSERT INTO transactions (id, kind, amount_minor, currency, account_id,
+                    to_account_id, category_id, note, occurred_on, created_at,
+                    updated_at, version, deleted)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                params![transaction.id, transaction.kind, transaction.amount_minor,
+                    transaction.currency, transaction.account_id, transaction.to_account_id,
+                    transaction.category_id, transaction.note, transaction.occurred_on,
+                    transaction.created_at, transaction.updated_at, transaction.version,
+                    transaction.deleted as i64],
+            )?;
+        }
+        for budget in &backup.budgets {
+            tx.execute(
+                "INSERT INTO budgets (id, month, category_id, limit_minor, currency,
+                    version, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![budget.id, budget.month, budget.category_id, budget.limit_minor,
+                    budget.currency, budget.version, budget.updated_at],
+            )?;
+        }
+        tx.commit()?;
+        Ok(backup.transactions.len())
+    }
+
     pub fn pending_ops(&self) -> Result<Vec<SyncOp>> {
         let mut stmt = self.conn.prepare(
             "SELECT op_id, entity, entity_id, base_version, new_version, payload, created_at
@@ -2058,6 +2174,34 @@ mod tests {
         assert!(conflicts.is_empty());
         let copies = hub.list_categories().unwrap().into_iter().filter(|c| c.name == "Mascotas favoritas").count();
         assert_eq!(1, copies);
+    }
+
+    #[test]
+    fn backup_import_replaces_data_atomically_and_keeps_local_identity() {
+        let mut source = Store::in_memory().unwrap();
+        assert!(source.seed_demo().unwrap());
+        let backup = serde_json::to_string(&source.snapshot().unwrap()).unwrap();
+        let original = source.snapshot().unwrap();
+
+        let mut target = Store::in_memory().unwrap();
+        target.create_account("Cuenta que se reemplazará", "cash", "PEN", 0).unwrap();
+        let local_device = target.device_id().to_string();
+        assert_eq!(original.transactions.len(), target.import_backup_json(&backup).unwrap());
+        let restored = target.snapshot().unwrap();
+        assert_eq!(local_device, target.device_id());
+        assert_eq!(original.accounts, restored.accounts);
+        assert_eq!(original.categories, restored.categories);
+        assert_eq!(original.transactions, restored.transactions);
+        assert_eq!(original.budgets, restored.budgets);
+        assert_eq!(0, restored.last_sync_seq);
+        assert!(target.pending_ops().unwrap().is_empty());
+
+        // Un respaldo inválido no debe borrar ni dejar a medias los datos actuales.
+        let mut invalid: Value = serde_json::from_str(&backup).unwrap();
+        invalid["transactions"][0]["account_id"] = Value::String("cuenta-inexistente".into());
+        assert!(target.import_backup_json(&invalid.to_string()).is_err());
+        assert_eq!(restored.transactions, target.snapshot().unwrap().transactions);
+        assert_eq!(restored.accounts, target.snapshot().unwrap().accounts);
     }
 
     #[test]

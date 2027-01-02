@@ -39,8 +39,8 @@ La siguiente tabla diferencia lo **implementado y probado** de lo que es solo un
 | Eliminar cuenta con confirmación, aviso y cascada versionada | Sí (Inicio) | Sí (Inicio) | Implementado |
 | Alta de presupuesto desde la interfaz | Sí | Sí | Implementado |
 | Exportar CSV completo | Sí | Sí | Implementado |
-| Respaldo JSON completo | Sí | — | Solo escritorio en 1.0.0 |
-| Importar CSV / restaurar respaldo | — | — | Planificado v0.2 |
+| Respaldo JSON completo | Sí (Ajustes → Exportar respaldo JSON) | — | Solo escritorio en 1.0.0 |
+| Restaurar respaldo JSON | Sí (Ajustes → Restaurar respaldo…) | — | Escritorio valida, guarda copia previa y reemplaza los datos locales; Android exporta CSV pero todavía no importa respaldos |
 | Eliminar movimiento con lápida versionada | Núcleo + Movimientos | Núcleo | Núcleo listo; UI Android pendiente |
 | Outbox persistente y versión por entidad | Sí | Sí | Implementado |
 | Hub HTTP local con token | Rust (`soles-hub`) + embebido en escritorio | Cliente | Implementado (HTTP local sin TLS) |
@@ -76,7 +76,7 @@ No hay funciones de pago que migrar a gratis: SOLES nace sin modelo de pago. Est
 | Presupuestos | Planes Premium / límites | **Gratis desde la primera versión.** |
 | Multi-moneda | Premium o funciones avanzadas | **Gratis; separada por moneda y con moneda propia desde 1.0.0.** |
 | Sincronización entre dispositivos | Suscripción / nube / anuncios | **Hub local gratis desde 1.0.0.** |
-| Respaldo completo | Premium, nube o límites | **JSON gratis en escritorio; Android pendiente.** |
+| Respaldo completo | Premium, nube o límites | **JSON gratuito de exportar y restaurar en escritorio; Android solo exporta CSV.** |
 | Metas de ahorro, perfiles, cuotas | Funciones de pago en varios casos | **Gratis cuando se entreguen (v0.3–v0.4).** |
 | Temas, widgets, bloqueo biométrico | Premium o anuncios en varios casos | **Gratis cuando se entreguen (v0.2–v0.3).** |
 | Asistente de IA | IA como gancho de pago en rivals | **No está en 1.0.0.** Si llega, será opt-in, local o con clave propia, y no bloqueará el registro. |

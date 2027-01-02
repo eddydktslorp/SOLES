@@ -109,6 +109,12 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
 }
 
 fn handle_request(mut request: Request, store: &mut Store, token: &str) {
+    // Las apps nativas no envían Origin. Rechazar navegadores evita que una
+    // página abierta en la misma máquina use el hub sin permiso del usuario.
+    if header_value(&request, "Origin").is_some() {
+        json_response(request, 403, &json!({"error": "origen_no_permitido"}));
+        return;
+    }
     let method = request.method().clone();
     let raw_url = request.url().to_string();
     let url = raw_url.split('?').next().unwrap_or("").to_string();
@@ -304,6 +310,28 @@ mod tests {
             .find(|line| line.to_ascii_lowercase().starts_with("etag:"))
             .map(|line| line.split_once(':').unwrap().1.trim().to_string());
         (status, etag, serde_json::from_str(body).unwrap_or(Value::Null))
+    }
+
+    #[test]
+    fn browser_origin_requests_are_rejected() {
+        let hub_db = temp("origin-hub");
+        let token = "test-origin-123";
+        let handle = spawn(&hub_db, "127.0.0.1", 0, token).unwrap();
+        let addr = handle.addr;
+        for (method, path, body) in [("GET", "/api/ping", ""), ("POST", "/api/sync", "{}")] {
+            let mut stream = TcpStream::connect(addr).unwrap();
+            let request = format!(
+                "{method} {path} HTTP/1.1\r\nHost: {addr}\r\nOrigin: https://example.test\r\nX-Soles-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(request.as_bytes()).unwrap();
+            let mut response = String::new();
+            stream.read_to_string(&mut response).unwrap();
+            let head = response.split_once("\r\n\r\n").unwrap().0;
+            assert_eq!("403", head.split_whitespace().nth(1).unwrap());
+        }
+        assert_eq!(200, http(addr, "GET", "/api/ping", None, "").0);
+        handle.stop();
     }
 
     #[test]

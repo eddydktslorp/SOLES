@@ -6,11 +6,11 @@ Corte final: **1 de enero de 2027**. Entorno: Windows, Rust 1.101 (`stable-x86_6
 
 | Suite | Resultado |
 |---|---|
-| Rust · `soles-core` | **14/14** pruebas unitarias |
-| Rust · `soles-hub` | **2/2** pruebas de integración HTTP |
-| Rust · escritorio | **4/4** pruebas unitarias; `cargo build --release --workspace` OK para 1.0.0; icono PE incrustado; capturas reales de Inicio, Movimientos, Plan y Ajustes con el archivo de esa versión |
+| Rust · `soles-core` | **15/15** pruebas unitarias |
+| Rust · `soles-hub` | **4/4** pruebas de integración HTTP |
+| Rust · escritorio | **3/3** pruebas unitarias; `cargo build --release --workspace` OK para 1.0.0; icono PE incrustado; capturas reales de Inicio, Movimientos, Plan y Ajustes con el archivo de esa versión |
 | Android · JVM/Robolectric | **21/21** pruebas activas (3 core + 9 base de datos + 2 actualizador + 7 UI); `assembleDebug` OK |
-| Android · E2E opcional | **1/1** en la corrida configurada contra hub Rust (`run-e2e.ps1`): 28 s, `BUILD SUCCESSFUL` y `E2E OK` |
+| Android · E2E opcional | **1/1** en la corrida configurada contra hub Rust (`run-e2e.ps1`): 57 s, `BUILD SUCCESSFUL` y `E2E OK` |
 | Android · APK 1.0.0 | `versionName=1.0.0`, `versionCode=10000`, `minSdk=26`, `targetSdk=36`; icono adaptativo propio y compilado con clave debug |
 | Emulador real · ronda anterior | Flujo `adb` de la ronda 0.1.0: **14 cambios recibidos**, gasto S/ 24,90 enviado, hub con 3 cuentas, 9 movimientos y 3 presupuestos; el flujo `adb` no se repitió para 1.0.0 |
 
@@ -24,7 +24,7 @@ $env:TEMP = "$PWD\target"; $env:TMP = "$PWD\target"; $env:TMPDIR = "$PWD\target"
 cargo +stable-x86_64-pc-windows-gnu test --workspace
 ```
 
-Resultado: `running 14 tests … ok`, `running 2 tests … ok`, `running 4 tests … ok`, sin fallos.
+Resultado: `running 15 tests … ok`, `running 4 tests … ok`, `running 3 tests … ok`, sin fallos.
 
 `soles-core` verifica:
 
@@ -38,10 +38,11 @@ Resultado: `running 14 tests … ok`, `running 2 tests … ok`, `running 4 tests
 - aplicación de una lápida de cuenta en el hub y en otro dispositivo, con cascada y convergencia sin conflictos al reenviar las lápidas originales;
 - migración de una base v1 a v2: conserva la cuenta existente y añade `deleted` con valor 0.
 - categorías propias en español e inglés: nombre normalizado, ID determinista (mismo nombre + tipo siempre coincide), creación idempotente y envío entre dos dispositivos con el mismo resultado.
+- restauración de un respaldo JSON: reemplaza cuentas, categorías, movimientos y presupuestos; conserva el dispositivo local, reinicia el cursor y no deja outbox pendiente; un archivo con referencias inválidas se rechaza sin tocar los datos actuales.
 
-`soles-hub` levanta un servidor real en `127.0.0.1:0` y prueba: ping abierto, rechazo 401 sin token, push autenticado, pull de cambios, idempotencia, segunda ronda de un dispositivo y `GET /api/changes` con ETag (`304` si no cambió, `200` con cambios nuevos y `400` con `since` inválido).
+`soles-hub` levanta un servidor real en `127.0.0.1:0` y prueba: ping abierto, rechazo 401 sin token, rechazo 403 con cabecera `Origin`, push autenticado, pull de cambios, idempotencia, segunda ronda de un dispositivo y `GET /api/changes` con ETag (`304` si no cambió, `200` con cambios nuevos y `400` con `since` inválido).
 
-Escritorio: `cargo +stable-x86_64-pc-windows-gnu test --workspace` incluye las 4 pruebas de `soles-desktop` (rutas de apoyo y actualizador, incluidas la lectura de `updates.json`, el fallback a la API y el rechazo de un SHA-256 incorrecto); el build release se ejecutó con `EFRAME_SCREENSHOT_TO` y salió con código 0. Las capturas se generaron desde el binario real (no son maquetas): [capturas de escritorio](capturas/desktop/).
+Escritorio: `cargo +stable-x86_64-pc-windows-gnu test --workspace` incluye las 3 pruebas de `soles-desktop` (rutas de apoyo y actualizador, incluidas la lectura de `updates.json`, el fallback a la API y el rechazo de un SHA-256 incorrecto); el build release se ejecutó con `EFRAME_SCREENSHOT_TO` y salió con código 0. Las capturas se generaron desde el binario real (no son maquetas): [capturas de escritorio](capturas/desktop/).
 
 ## 3. Android: pruebas JVM y de interfaz
 
@@ -83,7 +84,7 @@ El script compila hub y escritorio, crea una base canónica nueva con los datos 
 Salida del último corte (30 de diciembre de 2026):
 
 ```text
-BUILD SUCCESSFUL in 28s
+BUILD SUCCESSFUL in 57s
 E2E OK · cuentas en hub: ['Efectivo', 'Cuenta principal', 'Ahorros', 'Desde Android'] · movimientos: 9
 ```
 
@@ -229,8 +230,8 @@ Validación al cierre (30 de diciembre de 2026):
 
 Validación al cierre de la revisión de los 22 criterios:
 
-- **Rust:** `cargo +stable-x86_64-pc-windows-gnu test --workspace --quiet` → **14/14** `soles-core`, **2/2** `soles-hub` y **4/4** `soles-desktop`; `cargo build --release --workspace --quiet` termina sin errores.
-- **Android:** `./gradlew.bat --no-daemon testDebugUnitTest assembleDebug --console=plain` → **BUILD SUCCESSFUL in 1m 30s**; **21** activas (3 modelos + 9 base de datos + 2 actualizador + 7 UI) y E2E omitida sin variables. La E2E con hub: **BUILD SUCCESSFUL in 28s**, `E2E OK · cuentas en hub: ['Efectivo', 'Cuenta principal', 'Ahorros', 'Desde Android'] · movimientos: 9`.
+- **Rust:** `cargo +stable-x86_64-pc-windows-gnu test --workspace --quiet` → **15/15** `soles-core`, **4/4** `soles-hub` y **3/3** `soles-desktop`; `cargo build --release --workspace --quiet` termina sin errores.
+- **Android:** `./gradlew.bat --no-daemon testDebugUnitTest assembleDebug --console=plain` → **BUILD SUCCESSFUL in 1m 30s**; **21** activas (3 modelos + 9 base de datos + 2 actualizador + 7 UI) y E2E omitida sin variables. La E2E con hub: **BUILD SUCCESSFUL in 57s**, `E2E OK · cuentas en hub: ['Efectivo', 'Cuenta principal', 'Ahorros', 'Desde Android'] · movimientos: 9`.
 - **APK y metadatos:** `versionCode=10000`, `versionName=1.0.0`, `minSdk=26`, `targetSdk=36`; la versión y el código no cambian. El APK conserva el icono adaptativo.
 - **Capturas:** las cuatro de escritorio (01–04) se generaron de nuevo desde el binario release en un directorio de datos relativo de pruebas; la de Ajustes incluye la tarjeta de apoyo con QR, «Abrir imagen del QR» y «Descargar QR». Las 7 capturas de Android y `contacto.png` se regeneraron con Robolectric; `06-apoyo.png` muestra la tarjeta de apoyo con «Abrir QR en Yape», «Descargar QR» y Ko-fi. Siguen sin repetirse en emulador real.
 - **Auditoría:** el cotejo de esta revisión tiene 22 criterios; el resultado final se registra en [COTEJO.md](COTEJO.md).
@@ -241,8 +242,8 @@ Validación al cierre de la revisión de los 22 criterios:
 | Archivo | Bytes | SHA-256 |
 |---|---:|---|
 | `artifacts/SOLES-1.0.0-android-debug.apk` | 19.292.751 | `80F3F01522699F718BDFCC2E593754E4B326F7D7B7D2946BB5E3EE815524C605` |
-| `artifacts/SOLES-1.0.0-windows-x64.exe` | 13.541.888 | `52135B100017C9214E92B14F9F5EA5AEE18E59CB9A2B7E5DAAB66871B65640CF` |
-| `artifacts/soles-hub-1.0.0-windows-x64.exe` | 2.977.792 | `44B49E3162B5E06132E0A28953AA1C56D8753360C18C02DE47C578CA6EEA183F` |
+| `artifacts/SOLES-1.0.0-windows-x64.exe` | 13.629.952 | `6AB2A85F52535229532CEF5497AD16E60DA23E6A4DEBAC6C43EC7AFCBA1383C4` |
+| `artifacts/soles-hub-1.0.0-windows-x64.exe` | 2.977.792 | `C98946B71294A707CC8413F51E7607F7954C5AD05869AB7E3D15B80B048710CD` |
 
 ### Cambios verificados en la ronda de calidad
 
@@ -254,3 +255,9 @@ Validación al cierre de la revisión de los 22 criterios:
 - **Apoyo y licencia:** se añadió «Descargar QR» en ambas apps y el año de LICENSE/NOTICE/build.rs pasó a 2027. No cambió el número de versión ni el canal de actualización.
 
 Las limitaciones que siguen vigentes se listan en [COTEJO.md](COTEJO.md) y [ARQUITECTURA.md](ARQUITECTURA.md); no se añadió TLS, cifrado local, emparejamiento con pase rotatorio ni recuperación visual de la versión que pierde un conflicto.
+
+### Cierre de la revisión de criterios: respaldo y CORS (misma versión 1.0.0)
+
+- **Respaldo:** `Store::import_backup_json` valida esquema, IDs, monedas, fechas y referencias antes de abrir la transacción; reemplaza todas las tablas de datos, limpia `outbox` y `sync_receipts`, reinicia `last_sync_seq` a 0 y conserva `device_id`. En escritorio, **Restaurar respaldo…** pide la ruta del JSON, guarda `soles-antes-de-restaurar-<fecha>.json` en la carpeta `exportaciones/` y, si el respaldo falla, mantiene los datos actuales. La restauración no toca el host, el puerto ni el token del hub y no sube automáticamente los datos restaurados al hub. Android no incorpora esta importación.
+- **Hub:** `handle_request` devuelve `403 origen_no_permitido` cuando existe cualquier cabecera `Origin` (las apps nativas no la envían). La prueba `browser_origin_requests_are_rejected` cubre `GET /api/ping` y `POST /api/sync`; una petición sin `Origin` sigue recibiendo `200`.
+- **Pruebas:** la nueva prueba `backup_import_replaces_data_atomically_and_keeps_local_identity` verifica el reemplazo completo, la conservación del dispositivo local, el cursor en cero, la cola vacía y el rechazo atómico de un respaldo con una cuenta inexistente. Resultado final: **15/15** core, **4/4** hub, **3/3** escritorio y **21/21** pruebas activas de Android (la E2E opcional se ejecuta aparte con el hub real).
