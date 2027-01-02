@@ -106,7 +106,7 @@ Se verificó `emulator-check accel` → `WHPX(10.0.26200) is installed and usabl
 | `Medium_Phone` | 10 (API 29) | google_apis_playstore x86_64 | **Arrancó, APK instalado y app abierta**; smoke de primera pantalla |
 | `Medium_Phone_3` | 17 (API 37.2) | google_apis_playstore_ps16k x86_64 | **Arrancó, APK instalado y app abierta**; smoke de primera pantalla |
 
-La matriz cubre tres APIs distintas (29, 34 y 37) sobre pantallas 1080 × 2400. En las tres se confirmó `mCurrentFocus=app.soles.mobile/…MainActivity` y se tomó captura de la pantalla inicial. El flujo completo de alta, sincronización y escritorio se ejecutó en Android 14. Las capturas de los tres AVD están en `docs/capturas/android-emulador/` (`api29-a10.png`, `api372-a17.png` y las de Android 14).
+La matriz cubre tres APIs distintas (29, 34 y 37) sobre pantallas 1080 × 2400. En las tres se confirmó `mCurrentFocus=app.soles.mobile/…MainActivity` y se tomó captura de la pantalla inicial. El flujo completo de alta, sincronización y escritorio se ejecutó en Android 14. Las capturas de los tres AVD de esa ronda no se conservan en el repositorio; los resultados de `adb` quedan documentados aquí.
 
 Especificaciones de la AVD usada: 1080 × 2400 px, densidad 420 dpi, 2 GB RAM. APK `0.1.0` instalado con `adb install -r`; `topResumedActivity` confirmó `app.soles.mobile/.MainActivity`.
 
@@ -121,7 +121,7 @@ Especificaciones de la AVD usada: 1080 × 2400 px, densidad 420 dpi, 2 GB RAM. A
 7. **Verificación en escritorio:** al abrir el escritorio contra la misma base, el resumen muestra S/ 3.818,10, Efectivo S/ 452,60 y el movimiento “Comida” del 30 de diciembre por –S/ 24,90 enviado desde Android.
 8. **Exportar CSV:** el botón abre el selector del sistema (`ChooserActivity`) y crea `files/exports/soles-movimientos-20261230-014317.csv` (1.147 bytes) en la carpeta privada de la app.
 
-Capturas reales del emulador en [capturas/android-emulador](capturas/android-emulador/): pantalla vacía, inicio con datos, formulario, después de guardar, sincronización, datos recibidos y gasto local ya guardado (01–07). La captura de escritorio que muestra el gasto de Android es [05-tras-sync-android.png](capturas/desktop/05-tras-sync-android.png).
+Capturas reales del emulador (pantalla vacía, inicio con datos, formulario, después de guardar, sincronización, datos recibidos y gasto local) fueron evidencia de esa ronda, pero ya no se conservan en el repositorio. El flujo se documenta en los pasos anteriores.
 
 > **Corrección de integridad encontrada en esta ronda:** al sincronizar dos dispositivos que habían cargado los datos de ejemplo, el hub devolvió 422 porque ambos creaban el mismo presupuesto (mes/categoría/moneda) con IDs UUID distintos. Se corrigió en el modelo: el ID del presupuesto es determinista y una creación idéntica —salvo `updated_at`— se considera ya aplicada. El test `identical_budgets_from_two_demo_devices_converge_without_conflict` cubre el caso. La base del hub se descartó y se repitió el flujo limpio anterior.
 
@@ -152,7 +152,7 @@ Las cifras de validación de esta sección son las del cierre de esa ronda (9/9 
 - **Estructura sintetizada**: una cabecera compacta con logo y chip `LOCAL`; acciones principales en el encabezado o en un botón ancho; el saldo, ingresos, gastos y progreso se agrupan en una sola tarjeta; las cuentas y los movimientos van en listas con separadores discretos; Plan usa una tarjeta con barras y porcentajes; Ajustes separa respaldo, hub y una nota de seguridad más corta. Sin tarjetas apiladas ni textos de relleno.
 - **Android**: `SolesApp.kt` y `Theme.kt` se reescribieron con la nueva jerarquía y paleta. En Inicio y Plan el CTA ocupa una fila debajo del título para evitar que el título se parta; en Movimientos sigue a la derecha. Se corrigió además la pluralización («1 enviado», «1 conflicto»). Las capturas de contacto y Robolectric se regeneraron a 390 × 844 dp; la hoja [contacto.png](capturas/android/contacto.png) es 1270 × 2907.
 - **Escritorio**: `main.rs` reescribe la interfaz: barra lateral con lockup y chip, resumen oscuro con el Inti a la derecha, listas agrupadas, búsqueda estilizada, planes en tarjeta y ajustes en tres bloques. Se conserva todo el comportamiento (cuentas, movimientos, plan, hub, exportación, borrado con confirmación) y se mantiene el ejecutable release sin consola.
-- **Almacenamiento**: la app acepta `SOLES_DATA_DIR`; si no está o falla prueba `Documents\SOLES\datos`, `%LOCALAPPDATA%\SOLES`, `%APPDATA%\SOLES`, una carpeta junto al ejecutable y temporal, en ese orden. La prueba de esta ronda con una letra de unidad inexistente terminó en `Documents\SOLES\datos` y quedó capturada en [07-aviso-ruta.png](capturas/desktop/07-aviso-ruta.png). [06-primera-vez.png](capturas/desktop/06-primera-vez.png) se tomó con el ejecutable release final sin base previa.
+- **Almacenamiento**: la app acepta `SOLES_DATA_DIR`; si no está o falla prueba `Documents\SOLES\datos`, `%LOCALAPPDATA%\SOLES`, `%APPDATA%\SOLES`, una carpeta junto al ejecutable y temporal, en ese orden. La prueba de esta ronda con una letra de unidad inexistente terminó en `Documents\SOLES\datos`; la primera ejecución con el release final sin base previa también se verificó. Las capturas de esa ronda ya no se conservan.
 - **Presupuestos duplicados**: corregido el conflicto 422 al sincronizar dos datos de ejemplo; ID determinista por mes/categoría/moneda e idempotencia de creaciones idénticas. Ver la nota de la sección 5.
 
 Validación final de la ronda:
@@ -160,7 +160,7 @@ Validación final de la ronda:
 - **Rust:** `cargo test --workspace` → **9/9** `soles-core` + **1/1** `soles-hub`; `cargo build --release -p soles-desktop -p soles-hub` termina correctamente.
 - **Android:** `testDebugUnitTest assembleDebug` → **10 activas OK** (3 modelos + 4 base de datos + 3 UI) y la E2E opcional omitida en la corrida sin hub; APK final reconstruido.
 - **E2E real Android 14 ↔ hub Rust:** pull `0 enviados, 14 recibidos` (cursor 14) → gasto offline S/ 24,90 → push `1 enviado, 0 recibidos` (cursor 15) → hub con 3 cuentas, 9 movimientos, 3 presupuestos y `max(seq)=15`. El escritorio abrió esa base y mostró S/ 3.818,10, Efectivo S/ 452,60 y el gasto «Comida» de S/ 24,90 del 30 de diciembre. La suite final sin variables omite la E2E JVM; la interoperabilidad de esta ronda se verificó con el flujo `adb` anterior.
-- **Capturas:** 6 nuevas de Android (Robolectric), hoja de contacto, 7 de escritorio (incluidas 06 y 07 del release final) y 7 de Android 14 real en `capturas/android-emulador/` (01–07). Android 10 y 17.2 se reabrieron con el rediseño; fueron smoke de primera pantalla en cada AVD.
+- **Capturas:** 6 nuevas de Android (Robolectric), hoja de contacto, 7 de escritorio y 7 de Android 14 real fueron las evidencias de esa ronda; las históricas ya no se versionan. Android 10 y 17.2 se reabrieron con el rediseño; fueron smoke de primera pantalla en cada AVD.
 
 ## 9. Ronda de borrado de cuentas
 
@@ -187,7 +187,7 @@ Validación al cierre (30 de diciembre de 2026):
 - **Rust:** `cargo +stable-x86_64-pc-windows-gnu test --workspace --quiet` → **13/13** `soles-core` y **1/1** `soles-hub`. `cargo build --release -p soles-desktop -p soles-hub` termina correctamente, sin warnings. El test nuevo `custom_categories_are_stable_and_sync_to_other_devices` cubre creación, reutilización con normalización, colisión de ID entre nombre español/inglés, outbox y sync con hub y segundo dispositivo.
 - **Android:** `testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**, 18 pruebas activas (3 modelos + 8 base de datos + 7 UI) y la E2E omitida sin variables.
 - **E2E JVM:** `scripts/run-e2e.ps1` → **E2E OK** con 3 cuentas recibidas, 9 movimientos en hub y la cuenta “Desde Android”; el hub sigue usando la base canónica y sin conflictos.
-- **Capturas 1.0.0:** 01–04 y 06 de escritorio se regeneraron con el binario release; 7 capturas Android de Robolectric + contacto se regeneraron con la build final. `05-tras-sync-android.png` y `07-aviso-ruta.png` son evidencia histórica de 0.1.0, no de esta build. Las capturas reales de emulador (`android-emulador/`) y las pruebas `adb` son de la ronda 0.1.0: no se repitió el flujo real en 1.0.0.
+- **Capturas 1.0.0:** 01–04 de escritorio y la hoja de contacto/7 capturas Android de Robolectric se regeneraron con la build final; son las que se conservan. Las capturas de las rondas 0.1.0 y del emulador se retiraron del repositorio; las pruebas `adb` fueron de 0.1.0 y no se repitieron en 1.0.0.
 - **Artefactos:** los tres binarios se retiraron y se sustituyeron por el build final consolidado que se detalla en la sección 11. La publicación en GitHub Releases se anota en [COTEJO.md](COTEJO.md).
 
 Cobertura funcional nueva:
